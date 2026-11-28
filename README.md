@@ -4,7 +4,7 @@ TouchBridge turns Android phones into customizable wireless controllers for a Wi
 
 [GitHub repository](https://github.com/Spont-427/touchbridge-controller) · [Releases](https://github.com/Spont-427/touchbridge-controller/releases) · [Report a bug](https://github.com/Spont-427/touchbridge-controller/issues)
 
-**Version:** `0.9.0` · **Release status:** preparing the next stable release
+**Version:** `0.9.1` · **Release status:** preparing the next stable release
 
 ## Screenshot
 
@@ -21,15 +21,15 @@ You need the Android app on each phone and the desktop server on your PC. Downlo
 ### Android app
 
 <p>
-  <a href="https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.0/TouchBridge-0.9.0.apk">
+  <a href="https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-0.9.1.apk">
     <img src="docs/assets/touchbridge-app-icon.png" alt="TouchBridge app icon" width="36" height="36" align="middle">
-    <strong>Download TouchBridge 0.9.0 for Android</strong>
+    <strong>Download TouchBridge 0.9.1 for Android</strong>
   </a>
 </p>
 
 The stable APK includes the TouchBridge launcher icon, including adaptive and density-specific resources. It is signed with the project's private release key and is the recommended download for normal use.
 
-[Download the separate debug APK (for testing)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.0/TouchBridge-0.9.0-debug.apk)
+[Download the separate debug APK (for testing)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-0.9.1-debug.apk)
 
 The debug APK is debug-signed and may expose WebView debugging. Use it for testing and troubleshooting, not as the normal stable installation. The `Release downloads` workflow builds and attaches it automatically. Only install APKs from the official TouchBridge Releases page. Android may still show its normal prompt for installing apps from outside the Play Store; an app icon does not replace Android's installation and security checks.
 
@@ -45,21 +45,18 @@ Choose the package for your PC:
 
 | PC | Download | Start it |
 |---|---|---|
-| Windows x64 (Intel/AMD) | [TouchBridge for Windows (.zip)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.0/TouchBridge-Windows-x64.zip) | Extract the ZIP and double-click `Start-TouchBridge.bat`. Run `Setup-TouchBridge-Windows.bat` once for virtual gamepad support. |
-| Linux x86_64 | [TouchBridge for Linux x86_64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.0/TouchBridge-Linux-x86_64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
-| Linux ARM64 | [TouchBridge for Linux ARM64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.0/TouchBridge-Linux-ARM64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
+| Windows x64 (Intel/AMD) | [TouchBridge for Windows (.zip)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-Windows-x64.zip) | Extract the ZIP and double-click `Start-TouchBridge.bat`. Run `Setup-TouchBridge-Windows.bat` once for virtual gamepad support. |
+| Linux x86_64 | [TouchBridge for Linux x86_64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-Linux-x86_64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
+| Linux ARM64 | [TouchBridge for Linux ARM64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-Linux-ARM64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
 
-The `Release downloads` GitHub Actions workflow builds and attaches the Windows and Linux packages plus the Android debug APK when a GitHub Release is published. Build the stable signed APK on your release machine with `scripts/build-android-release.sh`, then upload `TouchBridge-0.9.0.apk` to the same release. Use the same private release keystore that signed v0.8.0.
+The `Release downloads` GitHub Actions workflow builds and attaches the Windows and Linux packages plus the Android debug APK when a GitHub Release is published. Build the stable signed APK on your release machine with `scripts/build-android-release.sh`, then upload `TouchBridge-0.9.1.apk` to the same release. Use the same private release keystore that signed v0.9.0.
 
-## What's new in 0.9.0
+## What's new in 0.9.1
 
-- Redesigned layout library with controller previews, a visible current-layout indicator, and clearer Play/Edit actions.
-- Reworked computer discovery, manual pairing instructions and saved/nearby computer sections.
-- Reorganized settings into clearer groups with updated labels and descriptions.
-- Consistent SVG interface icons and a refreshed centered-phone app mark.
-- Light, dark and AMOLED themes with larger touch targets, visible focus styles and safe-area spacing.
-- New screen transitions and top-of-screen navigation, with reduced-motion support.
-- The landscape controller and layout editor visuals are unchanged.
+- Set the supplied 18-control arrangement as the default **Xbox-style** layout, including dual sticks, a full D-pad, enlarged face/shoulder controls, Back/Start and clickable stick buttons.
+- Keep the existing GTA V, Red Dead Redemption 2 and Forza starter layouts unchanged.
+- New custom layouts now start from the updated Xbox-style arrangement.
+- Preserve any valid layout already saved on a device; the new starter arrangement applies when no Xbox-style layout has been customized or when the preset is reset.
 
 ## Features
 

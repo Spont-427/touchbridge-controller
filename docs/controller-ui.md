@@ -1,4 +1,4 @@
-# Controller UI and profiles (0.9.0)
+# Controller UI and profiles (0.9.1)
 
 The Android application bundles the shared controller UI locally under `app/src/main/assets/controller/`. The library, profiles, layout editor, stick settings and controller preview work without a desktop server. A server is needed only to transmit controller, keyboard or mouse state to a PC.
 
@@ -53,7 +53,7 @@ Open **Settings → Manage layouts**. This screen is available offline and store
 - **New layout** reveals a name field. The name is trimmed, repeated whitespace is collapsed, and the result is limited to 30 characters.
 - Names must be non-empty and unique across presets and custom layouts, ignoring case.
 - A new layout is saved as a fresh copy of the Xbox-style base layout, not as an empty canvas.
-- The layout appears on the home screen and in the controller's profile selector immediately.
+- The layout appears on the home screen and in the controller's profile selector immediately. New custom layouts use the updated Xbox-style starter controls.
 
 ### Duplicate
 
@@ -165,7 +165,7 @@ Sticks return to their layout position and the knob resets on release, pointer c
 
 ## Storage
 
-Layout data is local to the app's WebView origin. The keys used by 0.9.0 are:
+Layout data is local to the app's WebView origin. The keys used by 0.9.1 are:
 
 | Key | Purpose |
 | --- | --- |
@@ -190,7 +190,7 @@ Clearing Android app storage removes layouts, preferences, remembered servers an
 
 ## Starter profiles
 
-Generic/Xbox-style, GTA V, Red Dead Redemption 2 and Forza Horizon are starter layouts. They adjust placement and size to broadly suit each game's interaction style. They are **not** guaranteed copies of official in-game button maps: controls vary by platform, game version and user configuration.
+The Xbox-style preset is the default and contains 18 controls: two analog sticks, four D-pad directions, A/B/X/Y face buttons, LB/RB bumpers, LT/RT triggers, Back, Start, and LS/RS stick-click buttons. It uses the supplied tuned positions and sizes. Newly created custom layouts are copied from Xbox-style. GTA V, Red Dead Redemption 2 and Forza Horizon retain their existing game-specific starter geometry and adjust placement and size to broadly suit each game's interaction style. They are **not** guaranteed copies of official in-game button maps: controls vary by platform, game version and user configuration.
 
 ## Device pairing
 

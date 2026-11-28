@@ -2211,7 +2211,7 @@
   }
   const appVersion = window.TouchBridgeAndroid?.getAppVersion?.()
     || document.querySelector('meta[name="touchbridge-version"]')?.content
-    || '0.9.0';
+    || '0.9.1';
   if (appVersionValue) appVersionValue.textContent = `Version ${appVersion}`;
   if (checkUpdatesButton) {
     if (!window.TouchBridgeAndroid?.checkForUpdates) {

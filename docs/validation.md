@@ -1,6 +1,6 @@
-# Validation record — 0.9.0
+# Validation record — 0.9.1
 
-Date: 2026-11-26. Android target: `versionCode` 15, `versionName` 0.9.0. Desktop server version: 0.9.0.
+Date: 2026-11-28. Android target: `versionCode` 16, `versionName` 0.9.1. Desktop server version: 0.9.1.
 
 ## Automated source checks
 
@@ -9,24 +9,30 @@ Date: 2026-11-26. Android target: `versionCode` 15, `versionName` 0.9.0. Desktop
 - `gofmt -l .` — clean.
 - `go test -race ./...` — passed for all Go packages.
 - `go vet ./...` — passed.
-- `node --check` for `app.js`, `theme.js` and `gamepad-core.js` — passed.
-- `node --test internal/web/web/gamepad-core.test.cjs` — 17/17 tests passed.
+- JavaScript syntax checks for `app.js`, `theme.js` and `gamepad-core.js` — passed.
+- `node --test internal/web/web/gamepad-core.test.cjs` — 19/19 tests passed, including exact Xbox-style geometry and unchanged game-specific preset regression tests.
 - `bash -n Install-TouchBridge-Linux.sh scripts/*.sh` — passed.
 - Web DOM binding audit — 110 direct references, no missing element IDs.
 - Protocol and WebSocket fuzz smoke tests — one iteration each, passed.
 - Shared Android/web UI — all eight controller assets are byte-for-byte identical.
 - `govulncheck` — not installed locally; the repository CI workflow runs the vulnerability scan.
 
-## Android build and AVD review
+The nine-stage script reports all available local checks passed. The Android Gradle build is handled by GitHub Actions; this workspace has no Android SDK or Build Tools configured, so an APK build was not independently reproduced here.
 
-The release author reports that the updated Android APK built successfully and was reviewed in an Android Virtual Device (AVD). This preparation environment does not have an Android SDK configured, so it could not independently reproduce that APK build or emulator review. The generated APK and `android-client/app/build/` outputs are intentionally excluded from the PR source ZIP.
+## Layout verification
 
-The APK build and AVD review are author-reported validation, not a claim of physical-device testing. Before publishing stable, check the new launcher icon, all three themes, the layout library, pairing, settings, screen transitions and reduced-motion behavior on the supported Android versions.
+The imported 18-control Xbox-style layout passes `validateLayout`. The regression test checks the IDs, control kinds, button mappings, labels, positions, sizes, hint and opacity values. GTA V, Red Dead Redemption 2 and Forza presets remain on their previous 16-control starter geometry.
 
-## Design scope
+Valid layouts already saved on a device are preserved; the new built-in geometry is used when no saved Xbox-style layout exists, and when a user resets that preset. New custom layouts use the updated Xbox-style preset as their starting point.
 
-The redesign applies to the portrait layout library, computer connection, settings, shared navigation, themes, app mark and Android launcher icon. The immersive landscape controller and layout editor visuals are intentionally left unchanged.
+## Android release artifacts
 
-## Stable release artifacts
+No APK was produced in this workspace because the Android SDK / Build Tools and private signing keystore are unavailable. After the PR is merged:
 
-Build `TouchBridge-0.9.0.apk` after the PR is merged. Sign it with the exact same private release keystore and alias that signed v0.8.0, so existing installations can update in place. Do not create a new signing key or upload a debug APK as the stable release. The release workflow attaches the debug APK and Windows/Linux packages; upload the signed stable APK manually.
+1. Confirm GitHub Actions passes, including the Android debug build.
+2. Publish the GitHub Release tag `v0.9.1`; the release workflow attaches the debug APK and Windows/Linux packages.
+3. Build `TouchBridge-0.9.1.apk` with `scripts/build-android-release.sh` on the release machine.
+4. Sign it with the exact same private release keystore and alias that signed v0.9.0, then upload the stable APK to that release.
+5. Test the signed v0.9.0 → v0.9.1 in-place update on a device before announcing the stable release.
+
+Do not create a new signing key or publish the debug APK as the stable Android download. Keep the keystore, passwords and signed APK outside the source repository.

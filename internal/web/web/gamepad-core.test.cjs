@@ -45,6 +45,52 @@ test('analog trigger pressure maps the top to full and bottom to released', () =
   assert.equal(core.triggerPressure(999, 100, 50), 0);
 });
 
+test('Xbox-style starter layout matches the supplied default geometry', () => {
+  const layout = core.createProfile('generic');
+  const geometry = layout.map(item => [
+    item.id, item.kind, item.side || null, item.button || null, item.label,
+    item.x, item.y, item.size, item.opacity ?? null, item.hint ?? null
+  ]);
+  assert.deepEqual(geometry, [
+    ['left-stick', 'stick', 'left', null, 'L', 16, 78, 100, null, null],
+    ['right-stick', 'stick', 'right', null, 'R', 66, 74, 102, null, null],
+    ['dpad-up', 'button', null, 'DPAD_UP', '▲', 34, 44, 43, null, null],
+    ['dpad-left', 'button', null, 'DPAD_LEFT', '◀', 28, 56, 43, null, null],
+    ['dpad-right', 'button', null, 'DPAD_RIGHT', '▶', 40, 56, 43, null, null],
+    ['dpad-down', 'button', null, 'DPAD_DOWN', '▼', 34, 68, 43, null, null],
+    ['face-y', 'button', null, 'Y', 'Y', 84, 40, 72, null, 'Top face button'],
+    ['face-x', 'button', null, 'X', 'X', 78, 56, 70, null, null],
+    ['face-b', 'button', null, 'B', 'B', 90, 58, 74, null, null],
+    ['face-a', 'button', null, 'A', 'A', 84, 72, 64, null, null],
+    ['left-bumper', 'button', null, 'LB', 'LB', 22, 12, 100, null, null],
+    ['left-trigger', 'button', null, 'LT', 'LT', 6, 10, 118, null, null],
+    ['right-bumper', 'button', null, 'RB', 'RB', 78, 10, 98, null, null],
+    ['right-trigger', 'button', null, 'RT', 'RT', 92, 10, 90, null, null],
+    ['back', 'button', null, 'BACK', 'BACK', 46, 24, 48, null, null],
+    ['start', 'button', null, 'START', 'START', 56, 24, 48, null, null],
+    ['custom-1795548043891-1', 'button', null, 'LS', 'L3 click', 30, 88, 62, 0.92, null],
+    ['custom-1795548060890-2', 'button', null, 'RS', 'R3 click', 76, 90, 60, 0.92, null]
+  ]);
+  assert.equal(core.validateLayout(layout), true);
+});
+
+test('game-specific presets retain their original starter geometry', () => {
+  for (const profile of ['gta', 'rdr2', 'forza']) {
+    const layout = core.createProfile(profile);
+    assert.equal(core.validateLayout(layout), true, `${profile} layout should remain valid`);
+    assert.equal(layout.length, 16, `${profile} should keep its existing 16 controls`);
+  }
+  const gta = core.createProfile('gta');
+  assert.deepEqual(
+    [gta.find(item => item.id === 'left-stick').x, gta.find(item => item.id === 'left-stick').y, gta.find(item => item.id === 'left-stick').size],
+    [22, 73, 142]
+  );
+  assert.deepEqual(
+    [gta.find(item => item.id === 'dpad-up').x, gta.find(item => item.id === 'dpad-up').y],
+    [19, 26]
+  );
+});
+
 test('layout validation requires one left and one right stick', () => {
   const valid = core.createProfile('generic');
   assert.equal(core.validateLayout(valid), true);

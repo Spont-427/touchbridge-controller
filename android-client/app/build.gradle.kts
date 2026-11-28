@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.touchbridge.mobile"
         minSdk = 23
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.9.0"
+        versionCode = 16
+        versionName = "0.9.1"
     }
 
     // Keep Java and Kotlin bytecode targets aligned.

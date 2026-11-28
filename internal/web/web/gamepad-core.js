@@ -67,7 +67,7 @@
     return Boolean(target.closest('input, select, textarea, button, a, [contenteditable="true"], [role="button"]'));
   }
 
-  const baseControls = [
+  const legacyBaseControls = [
     { id: 'left-stick', kind: 'stick', side: 'left', label: 'L', x: 23, y: 76, size: 136 },
     { id: 'right-stick', kind: 'stick', side: 'right', label: 'R', x: 77, y: 76, size: 136 },
     { id: 'dpad-up', kind: 'button', button: 'DPAD_UP', label: '▲', x: 22, y: 28, size: 43 },
@@ -86,10 +86,31 @@
     { id: 'start', kind: 'button', button: 'START', label: 'START', x: 57, y: 55, size: 48 }
   ];
 
+  const xboxStyleControls = [
+    { id: 'left-stick', kind: 'stick', side: 'left', label: 'L', x: 16, y: 78, size: 100 },
+    { id: 'right-stick', kind: 'stick', side: 'right', label: 'R', x: 66, y: 74, size: 102 },
+    { id: 'dpad-up', kind: 'button', button: 'DPAD_UP', label: '▲', x: 34, y: 44, size: 43 },
+    { id: 'dpad-left', kind: 'button', button: 'DPAD_LEFT', label: '◀', x: 28, y: 56, size: 43 },
+    { id: 'dpad-right', kind: 'button', button: 'DPAD_RIGHT', label: '▶', x: 40, y: 56, size: 43 },
+    { id: 'dpad-down', kind: 'button', button: 'DPAD_DOWN', label: '▼', x: 34, y: 68, size: 43 },
+    { id: 'face-y', kind: 'button', button: 'Y', label: 'Y', x: 84, y: 40, size: 72, hint: 'Top face button' },
+    { id: 'face-x', kind: 'button', button: 'X', label: 'X', x: 78, y: 56, size: 70 },
+    { id: 'face-b', kind: 'button', button: 'B', label: 'B', x: 90, y: 58, size: 74 },
+    { id: 'face-a', kind: 'button', button: 'A', label: 'A', x: 84, y: 72, size: 64 },
+    { id: 'left-bumper', kind: 'button', button: 'LB', label: 'LB', x: 22, y: 12, size: 100 },
+    { id: 'left-trigger', kind: 'button', button: 'LT', label: 'LT', x: 6, y: 10, size: 118 },
+    { id: 'right-bumper', kind: 'button', button: 'RB', label: 'RB', x: 78, y: 10, size: 98 },
+    { id: 'right-trigger', kind: 'button', button: 'RT', label: 'RT', x: 92, y: 10, size: 90 },
+    { id: 'back', kind: 'button', button: 'BACK', label: 'BACK', x: 46, y: 24, size: 48 },
+    { id: 'start', kind: 'button', button: 'START', label: 'START', x: 56, y: 24, size: 48 },
+    { id: 'custom-1795548043891-1', kind: 'button', button: 'LS', label: 'L3 click', x: 30, y: 88, size: 62, opacity: 0.92 },
+    { id: 'custom-1795548060890-2', kind: 'button', button: 'RS', label: 'R3 click', x: 76, y: 90, size: 60, opacity: 0.92 }
+  ];
+
   const PROFILE_META = Object.freeze({
     generic: {
-      name: 'Generic controller',
-      description: 'Balanced two-stick layout for games that use a standard Xbox-style controller.'
+      name: 'Xbox-style',
+      description: 'Xbox-style layout with dual sticks, a full D-pad, face buttons, shoulder controls and stick clicks.'
     },
     gta: {
       name: 'GTA V',
@@ -106,7 +127,11 @@
   });
 
   function createProfile(profileId) {
-    const controls = baseControls.map(control => ({ ...control }));
+    // The Xbox-style profile uses the current default layout. Keep the original
+    // starter geometry for the game-specific presets so this change does not
+    // silently rearrange GTA V, Red Dead 2 or Forza layouts.
+    const sourceControls = profileId === 'generic' ? xboxStyleControls : legacyBaseControls;
+    const controls = sourceControls.map(control => ({ ...control }));
     if (profileId === 'gta') {
       Object.assign(controls.find(c => c.id === 'left-stick'), { x: 22, y: 73, size: 142 });
       Object.assign(controls.find(c => c.id === 'right-stick'), { x: 78, y: 73, size: 142 });

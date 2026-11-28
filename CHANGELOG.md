@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1 — 2026-11-28 — Xbox-style default layout
+
+- Replace the Xbox-style starter layout with the supplied 18-control arrangement, including both stick-click buttons and the specified control geometry.
+- Keep the GTA V, Red Dead Redemption 2 and Forza starter layouts on their existing geometry.
+- Use the updated Xbox-style arrangement as the base for newly created custom layouts.
+- Preserve valid layouts already saved on users' devices.
+- Add regression tests for the supplied layout and unchanged game-specific presets.
+- Bump Android and desktop versions to `0.9.1` (`versionCode` 16) and the service-worker shell cache to v15.
+
 ## 0.9.0 — 2026-11-26 — Android interface redesign
 
 - Redesign the portrait layout library with clearer cards, controller previews, an `In use` marker for the active layout, and distinct Play/Edit actions.

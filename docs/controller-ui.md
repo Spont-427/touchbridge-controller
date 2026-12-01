@@ -1,4 +1,4 @@
-# Controller UI and profiles (0.9.1)
+# Controller UI and profiles (0.10.0)
 
 The Android application bundles the shared controller UI locally under `app/src/main/assets/controller/`. The library, profiles, layout editor, stick settings and controller preview work without a desktop server. A server is needed only to transmit controller, keyboard or mouse state to a PC.
 
@@ -8,10 +8,10 @@ The portrait library, connection flow, settings, layout manager and utility scre
 
 ## Screens and navigation
 
-- **Home / Layouts:** portrait library of installed layouts with **Play** and **Edit** actions, plus bottom navigation to **Computers** and **Settings**.
+- **Home / Layouts:** portrait library of installed layouts with **Play** and **Edit** actions, plus a context-aware **Connect** / **Disconnect** pill and bottom navigation to **Computers** and **Settings**.
 - **Controller:** dedicated landscape, immersive-fullscreen play surface. The connection HUD identifies the assigned player slot (`P1`–`P4`).
 - **Layout Studio:** separate landscape, immersive-fullscreen editor. **Done** returns to the screen that opened it (Home or Manage layouts).
-- **Computers:** discovery, manual address entry, pairing and saved servers.
+- **Computers:** a primary **Find your computer** card, network scanning, conditional Saved/Nearby lists and a collapsible **Manual setup** disclosure for address/PIN pairing.
 - **Settings:** separate Appearance, Buttons & feedback, Stick response and About screens.
 - **Layouts manager:** portrait list of every installed layout with management actions.
 - **Tools:** optional mouse and keyboard screen, secondary to the gamepad flow.
@@ -38,9 +38,11 @@ The home library is rendered from the installed layout registry instead of a fix
 
 ## Computers and pairing
 
-The Computers screen separates saved computers from nearby discoveries. The introductory copy explains same-network discovery and automatic reconnection after first pairing. **Scan network** starts discovery; manual pairing uses a clearly labelled computer-address field and the six-digit PIN displayed by the desktop server. Saved entries remain available on the phone and can be forgotten from the list.
+The Computers screen leads with a **Find your computer** card and live connection status. **Scan network** starts discovery. Saved computers are shown only when saved entries exist; Nearby appears while scanning or when discoveries are available. Manual address and PIN entry live in the collapsible **Manual setup** disclosure, which opens automatically when a PIN is needed or a saved trust token is rejected. The active saved-computer row reads **Open**; other saved entries remain available and can be forgotten.
 
 ## Settings and appearance
+
+The Layouts header pill shows **Connect** while offline; tapping it opens Computers and starts a scan. While connected it shows **Disconnect**, which releases held input and closes the current controller session. The tagline is hidden on narrow phones to keep the header on one line.
 
 The Settings screen groups destinations into **Controller** and **Tools & support**. Each destination uses a labelled icon, title and short description. Appearance offers System, Light, Dark and AMOLED black themes. The library, pairing and settings surfaces use the shared Material 3-inspired tonal palette; touch targets, focus outlines and safe-area spacing are designed for accessibility.
 
@@ -159,13 +161,13 @@ Sticks return to their layout position and the knob resets on release, pointer c
 ## Settings
 
 - **Appearance:** `System`, `Dark`, `AMOLED black` or `Light`, persisted on the device. System follows the OS colour scheme. The Material 3-inspired browse/settings palette uses a `#141218` dark background, pure black for AMOLED, and `#f7f5fa` for Light. Native system-bar colors follow the selected theme.
-- **Buttons & feedback:** button vibration, keep screen on, analog/digital LT/RT mode, gyro steering enable/invert and neutral calibration. Keep screen on is enabled by default only while the controller screen is open. Gyro steering requires a steering wheel in the active layout.
+- **Buttons & feedback:** button vibration, keep screen on, LT / RT behaviour, gyro steering enable/invert and neutral calibration. LT/RT defaults to **Digital buttons** for new users; a previously saved `analog` preference is respected. Choose **Analog triggers** explicitly for progressive pressure in racing layouts. Keep screen on is enabled by default only while the controller screen is open. Gyro steering requires a steering wheel in the active layout.
 - **Stick response:** centre mode, radial deadzone and response curve.
 - **About:** app and connected server versions, connection state, gamepad backend availability, a link to the project repository and an App updates section. The Android app checks the latest stable GitHub release, downloads the matching APK, verifies its package/version/version code/signing certificate, then opens Android's installer for user confirmation.
 
 ## Storage
 
-Layout data is local to the app's WebView origin. The keys used by 0.9.1 are:
+Layout data is local to the app's WebView origin. The keys used by 0.10.0 are:
 
 | Key | Purpose |
 | --- | --- |
@@ -193,6 +195,8 @@ Clearing Android app storage removes layouts, preferences, remembered servers an
 The Xbox-style preset is the default and contains 18 controls: two analog sticks, four D-pad directions, A/B/X/Y face buttons, LB/RB bumpers, LT/RT triggers, Back, Start, and LS/RS stick-click buttons. It uses the supplied tuned positions and sizes. Newly created custom layouts are copied from Xbox-style. GTA V, Red Dead Redemption 2 and Forza Horizon retain their existing game-specific starter geometry and adjust placement and size to broadly suit each game's interaction style. They are **not** guaranteed copies of official in-game button maps: controls vary by platform, game version and user configuration.
 
 ## Device pairing
+
+When the Android activity leaves the foreground or is destroyed, the native host calls `hostDisconnect()`: held input is released and the WebSocket is closed so the PC frees the player slot. The Android UI may need to reconnect when it returns to the foreground.
 
 The Android app remembers paired servers. The first connection uses a six-digit PIN and requests a device token. The desktop stores only a hash; Android stores the token encrypted with Android Keystore AES-GCM. Subsequent connections send the token without asking for the PIN. The user can forget a saved server from the device list. Resetting the server's trust database revokes all previously issued tokens.
 

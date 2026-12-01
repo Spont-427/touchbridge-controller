@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -21,26 +22,93 @@ import (
 var assets embed.FS
 
 type Server struct {
-	PIN          string
-	PINExpires   time.Time
-	TrustStore   *TrustStore
-	Version      string
-	IdleTimeout  time.Duration
-	Input        input.Backend
-	Logger       *log.Logger
-	closing      atomic.Bool
-	guard        authGuard
-	pinMu        sync.Mutex
-	inputMu      sync.Mutex
-	inputOwners  *inputOwnership
-	slotsMu      sync.Mutex
-	slots        [input.MaxGamepadSlots]bool
-	wsMu         sync.Mutex
-	wsConns      map[*wsConn]struct{}
-	wsWG         sync.WaitGroup
-	shutdownOnce sync.Once
-	shutdownErr  error
+	PIN         string
+	PINExpires  time.Time
+	TrustStore  *TrustStore
+	Version     string
+	IdleTimeout time.Duration
+	Input       input.Backend
+	Logger      *log.Logger
+	// OnEvent receives connection lifecycle notifications for the local
+	// console. It is called without server locks held and may be nil.
+	OnEvent       func(ServerEvent)
+	closing       atomic.Bool
+	guard         authGuard
+	pinMu         sync.Mutex
+	inputMu       sync.Mutex
+	inputOwners   *inputOwnership
+	slotsMu       sync.Mutex
+	slots         [input.MaxGamepadSlots]bool
+	controllersMu sync.Mutex
+	controllers   map[int]ControllerInfo
+	wsMu          sync.Mutex
+	wsConns       map[*wsConn]struct{}
+	wsWG          sync.WaitGroup
+	shutdownOnce  sync.Once
+	shutdownErr   error
 }
+
+// ControllerInfo describes one authenticated controller connected to the
+// server. Player is one-based, matching the value shown on the phone.
+type ControllerInfo struct {
+	Player int
+	Remote string
+	Since  time.Time
+}
+
+// ServerEvent is a connection lifecycle notification used by the local
+// terminal dashboard. It never contains PINs or device tokens.
+type ServerEvent struct {
+	Time   time.Time
+	Kind   string
+	Player int
+	Remote string
+	Text   string
+}
+
+// Controllers returns a snapshot of the currently connected controllers,
+// ordered by player slot.
+func (s *Server) Controllers() []ControllerInfo {
+	s.controllersMu.Lock()
+	defer s.controllersMu.Unlock()
+	out := make([]ControllerInfo, 0, len(s.controllers))
+	for _, controller := range s.controllers {
+		out = append(out, controller)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Player < out[j].Player })
+	return out
+}
+
+func (s *Server) registerController(slot int, remote string, now time.Time) {
+	s.controllersMu.Lock()
+	if s.controllers == nil {
+		s.controllers = make(map[int]ControllerInfo)
+	}
+	s.controllers[slot] = ControllerInfo{Player: slot + 1, Remote: remote, Since: now}
+	s.controllersMu.Unlock()
+	s.emit(ServerEvent{Time: now, Kind: "connected", Player: slot + 1, Remote: remote, Text: "controller connected"})
+}
+
+func (s *Server) unregisterController(slot int) {
+	s.controllersMu.Lock()
+	controller, ok := s.controllers[slot]
+	delete(s.controllers, slot)
+	s.controllersMu.Unlock()
+	if !ok {
+		return
+	}
+	s.emit(ServerEvent{Time: time.Now(), Kind: "disconnected", Player: controller.Player, Remote: controller.Remote, Text: "controller disconnected"})
+}
+
+func (s *Server) emit(event ServerEvent) {
+	if s.OnEvent != nil {
+		s.OnEvent(event)
+	}
+}
+
+// ControllerLimit reports how many player slots the active input backend can
+// serve. It is used by the local console to display capacity.
+func (s *Server) ControllerLimit() int { return s.controllerLimit() }
 
 const maxWebSocketConnections = 8
 
@@ -168,10 +236,12 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		if validMessage && !s.guard.allow(remoteIP(r.RemoteAddr), time.Now()) {
 			_ = c.writeFrame(1, []byte(`{"type":"rate_limited"}`))
 			s.Logger.Printf("rate-limited authentication attempts from %s", remoteIP(r.RemoteAddr))
+			s.emit(ServerEvent{Time: time.Now(), Kind: "rate_limited", Remote: remoteIP(r.RemoteAddr), Text: "rate-limited PIN attempts"})
 			return
 		}
 		_ = c.writeFrame(1, []byte(`{"type":"auth_error"}`))
 		s.Logger.Printf("rejected unauthenticated controller")
+		s.emit(ServerEvent{Time: time.Now(), Kind: "auth_failed", Remote: remoteIP(r.RemoteAddr), Text: "rejected connection"})
 		return
 	}
 	// Reserve a controller slot only after authentication. Otherwise an
@@ -183,6 +253,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		busy, _ := json.Marshal(map[string]any{"type": "controller_busy", "max_controllers": limit})
 		_ = c.writeFrame(1, busy)
 		s.Logger.Printf("rejected controller: all %d player slots are in use", limit)
+		s.emit(ServerEvent{Time: time.Now(), Kind: "controller_busy", Remote: remoteIP(r.RemoteAddr), Text: "all player slots are in use"})
 		return
 	}
 	s.inputMu.Lock()
@@ -251,6 +322,8 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	remote := r.RemoteAddr
+	s.registerController(slot, remote, time.Now())
+	defer s.unregisterController(slot)
 	s.Logger.Printf("controller connected: %s (player %d/%d)", remote, slot+1, limit)
 	defer s.Logger.Printf("controller disconnected: %s (player %d/%d)", remote, slot+1, limit)
 	idleTimeout := s.IdleTimeout

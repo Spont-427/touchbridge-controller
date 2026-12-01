@@ -22,8 +22,8 @@
     button.title = label;
     button.innerHTML = uiIcons.back;
   }
-  const homeDevicesButton = $('homeDevicesButton');
-  if (homeDevicesButton) homeDevicesButton.innerHTML = uiIcons.computer;
+  const homeConnectionButton = $('homeConnectionButton');
+  const homeConnectionLabel = $('homeConnectionLabel');
   const settingsNavIcon = document.querySelector('[data-nav-screen="settings"] .bottom-nav-icon');
   if (settingsNavIcon) settingsNavIcon.innerHTML = uiIcons.tune;
   document.querySelectorAll('.mode-tab[data-view="mouseView"]').forEach(button => { button.innerHTML = `${uiIcons.pointer}<span>Mouse</span>`; });
@@ -78,6 +78,11 @@
   const stickCurve = $('stickCurve');
   const homeDeviceSummary = $('homeDeviceSummary');
   const devicesConnectionBadge = $('devicesConnectionBadge');
+  const connectionCardTitle = $('connectionCardTitle');
+  const connectionCardHint = $('connectionCardHint');
+  const savedSection = $('savedSection');
+  const nearbySection = $('nearbySection');
+  const pairCard = $('pairCard');
   const savedServerList = $('savedServerList');
   const serverList = $('serverList');
   const manualAddressInput = $('manualAddressInput');
@@ -173,6 +178,7 @@
   let queuedServerSelection = null;
   let rememberedServers = [];
   let discoveredServers = [];
+  let scanInProgress = false;
   let pendingDeviceToken = '';
   let lastUsedServerId = '';
   let renamingLayoutId = null;
@@ -237,7 +243,23 @@
     pinInput.disabled = online;
     if (hint) hint.textContent = message || (online ? 'Connected. Input is being forwarded to your PC.' : 'Select a computer to connect.');
     if (devicesConnectionBadge) devicesConnectionBadge.textContent = online ? 'CONNECTED' : 'OFFLINE';
+    if (connectionCardTitle) connectionCardTitle.textContent = online ? `Connected to ${selectedServer?.name || 'your computer'}` : 'Find your computer';
+    if (connectionCardHint) connectionCardHint.textContent = online
+      ? 'Scan again to switch computers, or disconnect to release this phone.'
+      : 'Start TouchBridge on your PC, then scan your network.';
+    if (homeConnectionButton) {
+      homeConnectionButton.classList.toggle('is-connected', online);
+      const label = online ? 'Disconnect' : 'Connect';
+      if (homeConnectionLabel) homeConnectionLabel.textContent = label;
+      homeConnectionButton.setAttribute('aria-label', online ? `Disconnect${playerNumber > 0 ? ` player ${playerNumber}` : ''} from your computer` : 'Connect to a computer');
+      homeConnectionButton.title = online
+        ? `${selectedServer?.name || 'Computer connected'}${playerNumber > 0 ? ` · Player ${playerNumber}` : ''} — tap to disconnect`
+        : 'Connect to a computer';
+    }
     if (homeDeviceSummary) homeDeviceSummary.textContent = online ? (selectedServer?.name || 'Computer connected') : (rememberedServers.length ? `${rememberedServers.length} remembered computer${rememberedServers.length === 1 ? '' : 's'}` : 'No PC connected');
+    // Refresh the saved row so the active computer reads "Open" and the rest
+    // return to "Connect" when the session ends.
+    if (currentScreen === 'devices') renderDeviceLists();
     document.body.classList.toggle('is-connected', online);
     updateAboutDiagnostics();
   }
@@ -554,6 +576,8 @@
 
   function scanDevices() {
     if (window.TouchBridgeAndroid?.scanServers) {
+      scanInProgress = true;
+      if (nearbySection) nearbySection.hidden = false;
       if (serverList) serverList.innerHTML = '<p class="empty-state">Scanning the local network…</p>';
       window.TouchBridgeAndroid.scanServers();
       return;
@@ -566,6 +590,7 @@
   }
 
   function onServersFound(servers) {
+    scanInProgress = false;
     discoveredServers = Array.isArray(servers) ? servers.filter(item => item && normaliseServerURL(item.url)) : [];
     // A server can receive a new DHCP address. Its persistent server ID lets
     // this phone update the address while retaining its locally stored token.
@@ -582,9 +607,19 @@
     renderDeviceLists();
   }
 
+  // Called by the Android host when the app leaves the foreground or is
+  // destroyed. It releases held input and closes the socket so the PC never
+  // keeps a ghost controller slot for a closed app.
+  function hostDisconnect() {
+    closeMessage = 'Disconnected because TouchBridge left the foreground.';
+    disconnect();
+    releaseLocalState();
+  }
+
   window.TouchBridge = {
     onServersFound,
     onUpdateStatus: handleUpdateStatus,
+    hostDisconnect,
     androidBack() {
       if (currentScreen === 'editor') {
         if (editorAdvancedPanel && !editorAdvancedPanel.hidden) { editorAdvancedPanel.hidden = true; return true; }
@@ -599,7 +634,16 @@
     }
   };
 
-  $('homeDevicesButton').addEventListener('click', () => { setScreen('devices'); scanDevices(); });
+  homeConnectionButton?.addEventListener('click', () => {
+    if (authenticated) {
+      closeMessage = 'Disconnected from your computer.';
+      disconnect();
+      releaseLocalState();
+      return;
+    }
+    setScreen('devices');
+    scanDevices();
+  });
   $('toolsBackButton').addEventListener('click', () => setScreen('settings', { restoreScroll: true }));
   $('settingsAppearanceButton').addEventListener('click', () => setScreen('appearance'));
   $('settingsControlsButton').addEventListener('click', () => setScreen('controls'));
@@ -766,7 +810,10 @@
     const name = document.createElement('strong'); name.textContent = server.name || 'TouchBridge computer';
     const address = document.createElement('small'); address.textContent = String(server.url || '').replace(/^https?:\/\//, '');
     meta.append(name, address);
-    const connect = document.createElement('button'); connect.type = 'button'; connect.textContent = remembered && server.token ? 'Connect' : (remembered ? 'Pair again' : 'Pair');
+    const connectedHere = authenticated && server.url === activeConnectionURL;
+    const connect = document.createElement('button'); connect.type = 'button';
+    connect.textContent = connectedHere ? 'Open' : (remembered && server.token ? 'Connect' : (remembered ? 'Pair again' : 'Pair'));
+    if (connectedHere) connect.title = 'Open the controller for this computer';
     connect.addEventListener('click', () => selectServer(server));
     card.append(icon, meta, connect);
     if (remembered) {
@@ -779,19 +826,18 @@
 
   function renderDeviceLists() {
     rememberedServers = getRememberedServers();
+    if (savedSection) savedSection.hidden = rememberedServers.length === 0;
     if (savedServerList) {
       savedServerList.replaceChildren();
-      if (!rememberedServers.length) {
-        const empty = document.createElement('p'); empty.className = 'empty-state'; empty.textContent = 'No remembered computers yet. Pair a computer once and it will appear here.';
-        savedServerList.append(empty);
-      } else rememberedServers.forEach(server => savedServerList.append(renderDeviceCard(server, true)));
+      rememberedServers.forEach(server => savedServerList.append(renderDeviceCard(server, true)));
     }
     if (serverList) {
       serverList.replaceChildren();
       const rememberedIDs = new Set(rememberedServers.map(item => item.serverId).filter(Boolean));
       const fresh = discoveredServers.filter(item => !rememberedIDs.has(item.serverId));
+      if (nearbySection) nearbySection.hidden = fresh.length === 0 && !scanInProgress;
       if (!fresh.length) {
-        const empty = document.createElement('p'); empty.className = 'empty-state'; empty.textContent = 'No new computers found. Try scanning again or enter an address manually.';
+        const empty = document.createElement('p'); empty.className = 'empty-state'; empty.textContent = 'No other computers found. Scan again, or pair manually below.';
         serverList.append(empty);
       } else fresh.forEach(server => serverList.append(renderDeviceCard(server, false)));
     }
@@ -829,7 +875,11 @@
       : 'Enter the six-digit PIN shown in the computer’s TouchBridge terminal. This is normally required only once.';
     setScreen('devices');
     if (pendingDeviceToken) connect();
-    else { hint.textContent = 'Enter the PIN shown on your computer. It will remember this phone after pairing.'; pinInput.focus(); }
+    else {
+      if (pairCard) pairCard.open = true;
+      hint.textContent = 'Enter the PIN shown on your computer. It will remember this phone after pairing.';
+      pinInput.focus();
+    }
   }
 
   function connect() {
@@ -926,6 +976,7 @@
           if (selectedServer?.url === connectionServer?.url) selectedServer.token = '';
           if (connectionServer) connectionServer.token = '';
           pendingDeviceToken = '';
+          if (pairCard) pairCard.open = true;
           $('pairDescription').textContent = 'The saved connection is no longer trusted. Enter the current six-digit PIN to pair this phone again.';
           closeMessage = 'The saved trust token is no longer valid. Pair this computer again with its six-digit PIN.';
         } else closeMessage = 'PIN rejected or expired. Check the computer terminal for the current PIN.';
@@ -2211,7 +2262,7 @@
   }
   const appVersion = window.TouchBridgeAndroid?.getAppVersion?.()
     || document.querySelector('meta[name="touchbridge-version"]')?.content
-    || '0.9.1';
+    || '0.10.0';
   if (appVersionValue) appVersionValue.textContent = `Version ${appVersion}`;
   if (checkUpdatesButton) {
     if (!window.TouchBridgeAndroid?.checkForUpdates) {
@@ -2266,8 +2317,10 @@
     if (themeQuery.addEventListener) themeQuery.addEventListener('change', onSchemeChange);
     else if (themeQuery.addListener) themeQuery.addListener(onSchemeChange);
   }
+  // Digital triggers are the default for new users; analog remains opt-in for
+  // racing layouts that need progressive pressure.
   const savedTriggerMode = safeStorageGet('touchbridge.triggerMode');
-  triggerModeSelect.value = savedTriggerMode === 'digital' ? 'digital' : 'analog';
+  triggerModeSelect.value = savedTriggerMode === 'analog' ? 'analog' : 'digital';
   const savedGyro = safeStorageGet('touchbridge.gyro.enabled');
   const savedGyroInvert = safeStorageGet('touchbridge.gyro.invert');
   if (gyroInvert) gyroInvert.checked = savedGyroInvert === 'true';

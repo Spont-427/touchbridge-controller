@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f5fa">
-  <script src="/theme.js?v=0.9.1-xbox.1"></script>
+  <script src="/theme.js?v=0.10.0-dashboard.1"></script>
   <meta name="description" content="A customizable landscape game controller for Windows and Linux, with mouse and keyboard tools.">
-  <meta name="touchbridge-version" content="0.9.1">
+  <meta name="touchbridge-version" content="0.10.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss: http: https:; object-src 'none'; base-uri 'none';">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/app.css?v=0.9.1-xbox.1">
+  <link rel="stylesheet" href="/app.css?v=0.10.0-dashboard.1">
   <title>TouchBridge</title>
 </head>
 <body>
@@ -21,7 +21,7 @@
           <div class="brand-mark" aria-hidden="true"><svg class="brand-mark-icon" viewBox="0 0 24 24" focusable="false"><rect x="7.5" y="2" width="9" height="17" rx="2.8"/><circle class="brand-mark-dot" cx="12" cy="21.3" r="1.1"/></svg></div>
           <div class="brand-copy"><h1>TouchBridge</h1><p>YOUR PHONE, YOUR CONTROLLER</p></div>
         </div>
-        <button id="homeDevicesButton" class="icon-button home-device-shortcut" type="button" aria-label="Computers" title="Computers">⌁</button>
+        <button id="homeConnectionButton" class="home-connection-button" type="button" aria-label="Connect to a computer"><span class="home-connection-dot" aria-hidden="true"></span><span id="homeConnectionLabel">Connect</span></button>
       </header>
 
       <section class="home-section">
@@ -36,17 +36,49 @@
       <span id="homeDeviceSummary" class="visually-hidden">No computer connected</span>
     </section>
 
-    <section id="devicesScreen" class="screen sub-screen" hidden>
-      <header class="screen-header"><div class="screen-header-copy"><span class="eyebrow">CONNECTION</span><h2>Connect a computer</h2><p class="screen-description">Use the same Wi-Fi network as your PC.</p></div><span id="devicesConnectionBadge" class="tiny-status">OFFLINE</span></header>
-      <div class="devices-intro"><div><h3>Find your PC</h3><p>Scan your network. Once paired, this phone will reconnect without asking for a PIN.</p></div><button id="scanButton" class="secondary-button" type="button">Scan network</button></div>
-      <section class="device-section"><div class="section-heading"><h3>Saved computers</h3></div><div id="savedServerList" class="device-list"><p class="empty-state">No saved computers yet. Pair once and they’ll appear here.</p></div></section>
-      <section class="device-section"><div class="section-heading"><h3>Nearby</h3><span class="subtle-count">ON YOUR NETWORK</span></div><div id="serverList" class="device-list"><p class="empty-state">Scan to find a TouchBridge server.</p></div></section>
-      <section id="pairCard" class="pair-card">
-        <div class="pair-heading"><span class="eyebrow">PAIR MANUALLY</span><h3 id="pairTitle">Enter a computer address</h3><p id="pairDescription">If your PC doesn’t appear, enter the address shown in its TouchBridge window.</p></div>
-        <div class="manual-address-row"><label for="manualAddressInput">Computer address</label><div class="manual-address-controls"><input id="manualAddressInput" type="url" placeholder="http://192.168.1.20:8765" autocomplete="url"><button id="manualAddressButton" class="secondary-button" type="button">Use address</button></div></div>
-        <div class="pin-row"><label class="visually-hidden" for="pinInput">Six digit pairing PIN</label><input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit PIN" maxlength="6" pattern="[0-9]{6}" aria-label="Six digit pairing PIN"><button id="connectButton" class="primary-button" type="button">Pair device</button><button id="disconnectButton" class="secondary-button" type="button" disabled>Disconnect</button></div>
+    <section id="devicesScreen" class="screen sub-screen devices-screen" hidden>
+      <header class="screen-header"><div class="screen-header-copy"><span class="eyebrow">CONNECTION</span><h2>Computers</h2><p class="screen-description">Pair with a PC on your Wi-Fi.</p></div><span id="devicesConnectionBadge" class="tiny-status">OFFLINE</span></header>
+
+      <section id="connectionCard" class="connection-card">
+        <div class="connection-card-copy">
+          <h3 id="connectionCardTitle">Find your computer</h3>
+          <p id="connectionCardHint">Start TouchBridge on your PC, then scan your network.</p>
+        </div>
+        <div class="connection-card-actions">
+          <button id="scanButton" class="primary-button" type="button">Scan network</button>
+          <button id="disconnectButton" class="secondary-button" type="button" disabled>Disconnect</button>
+        </div>
         <p id="connectHint" class="hint" role="status">The PIN is only needed the first time. Your trusted device token is stored securely on Android.</p>
       </section>
+
+      <section id="savedSection" class="device-section" hidden>
+        <div class="section-heading"><h3>Saved</h3></div>
+        <div id="savedServerList" class="device-list"></div>
+      </section>
+
+      <section id="nearbySection" class="device-section" hidden>
+        <div class="section-heading"><h3>Nearby</h3><span class="subtle-count">ON YOUR NETWORK</span></div>
+        <div id="serverList" class="device-list"><p class="empty-state">No computers found yet. Scan again, or pair manually.</p></div>
+      </section>
+
+      <details id="pairCard" class="manual-pair">
+        <summary>
+          <span class="manual-pair-label"><span class="eyebrow">MANUAL SETUP</span><strong>Enter address and PIN</strong></span>
+          <svg class="manual-pair-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="manual-pair-body">
+          <h3 id="pairTitle" class="visually-hidden">Pair manually</h3>
+          <p id="pairDescription" class="manual-pair-description">If your PC doesn’t appear, enter the address shown in its TouchBridge window.</p>
+          <div class="manual-field">
+            <label for="manualAddressInput">Computer address</label>
+            <div class="manual-address-row"><div class="manual-address-controls"><input id="manualAddressInput" type="url" placeholder="http://192.168.1.20:8765" autocomplete="url"><button id="manualAddressButton" class="secondary-button" type="button">Use address</button></div></div>
+          </div>
+          <div class="manual-field">
+            <label for="pinInput">Six-digit pairing PIN</label>
+            <div class="pin-row"><input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" pattern="[0-9]{6}" aria-label="Six digit pairing PIN"><button id="connectButton" class="primary-button" type="button">Pair computer</button></div>
+          </div>
+        </div>
+      </details>
       <p class="security-note">Connections use your local network. The current HTTP transport is unencrypted; use trusted private Wi-Fi and never expose the server to the public internet.</p>
     </section>
 
@@ -144,8 +176,8 @@
       </section>
       <section class="settings-group">
         <h3>Triggers</h3>
-        <label class="settings-row" for="triggerModeSelect"><span><strong>LT / RT behaviour</strong><small>Choose pressure-sensitive or digital input</small></span><select id="triggerModeSelect" class="settings-select"><option value="analog">Analog triggers</option><option value="digital">Digital buttons</option></select></label>
-        <p class="setting-help">Digital mode keeps full trigger pressure for compatibility and also reports LT/RT as buttons.</p>
+        <label class="settings-row" for="triggerModeSelect"><span><strong>LT / RT behaviour</strong><small>Choose pressure-sensitive or digital input</small></span><select id="triggerModeSelect" class="settings-select"><option value="digital">Digital buttons</option><option value="analog">Analog triggers</option></select></label>
+        <p class="setting-help">Digital is the default for new installs: triggers press fully and also report LT/RT as buttons. Choose analog for progressive pressure in racing layouts.</p>
       </section>
       <section class="settings-group">
         <h3>Gyro steering</h3>
@@ -170,7 +202,7 @@
       <header class="screen-header"><button id="aboutBackButton" class="icon-button screen-back" type="button" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="screen-header-copy"><span class="eyebrow">ABOUT</span><h2>TouchBridge</h2></div></header>
       <section class="about-card">
         <div class="about-mark" aria-hidden="true"><svg class="brand-mark-icon" viewBox="0 0 24 24" focusable="false"><rect x="7.5" y="2" width="9" height="17" rx="2.8"/><circle class="brand-mark-dot" cx="12" cy="21.3" r="1.1"/></svg></div>
-        <div><strong>TouchBridge</strong><span id="appVersionValue" class="about-version">Version 0.9.1</span></div>
+        <div><strong>TouchBridge</strong><span id="appVersionValue" class="about-version">Version 0.10.0</span></div>
       </section>
       <section class="settings-group">
         <h3>Project</h3>
@@ -219,7 +251,7 @@
     <button type="button" class="bottom-nav-item" data-nav-screen="devices"><span class="bottom-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span>Computers</span></button>
     <button type="button" class="bottom-nav-item" data-nav-screen="settings"><span class="bottom-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg></span><span>Settings</span></button>
   </nav>
-  <script src="/gamepad-core.js?v=0.9.1-xbox.1" defer></script>
-  <script src="/app.js?v=0.9.1-xbox.1" defer></script>
+  <script src="/gamepad-core.js?v=0.10.0-dashboard.1" defer></script>
+  <script src="/app.js?v=0.10.0-dashboard.1" defer></script>
 </body>
 </html>

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0 — 2026-12-01 — Connection flow and desktop dashboard
+
+- Make digital LT/RT triggers the default for new users; keep existing saved analog preferences and require an explicit selection to opt into analog pressure.
+- Redesign Computers around a primary Find your computer card, clearer live status, conditional Saved/Nearby sections and collapsible Manual setup for address/PIN entry.
+- Add a Connect/Disconnect pill to the Layouts header; Connect opens Computers and scans, while Disconnect releases input and closes the session.
+- Disconnect the Android controller session when the activity leaves the foreground or is destroyed, freeing the PC player slot and releasing held input.
+- Add a live interactive terminal dashboard for readiness, controller URL, pairing PIN renewal, input/gamepad/discovery/security state, connected players and recent activity.
+- Track authenticated controllers and emit connection lifecycle events from the desktop server.
+- Preserve plain startup output for non-TTY/service-manager use, honour `NO_COLOR` and use plain output for `TERM=dumb`.
+- Bump Android/desktop version to `0.10.0` (`versionCode` 17) and service-worker shell cache to v16.
+
 ## 0.9.1 — 2026-11-28 — Xbox-style default layout
 
 - Replace the Xbox-style starter layout with the supplied 18-control arrangement, including both stick-click buttons and the specified control geometry.

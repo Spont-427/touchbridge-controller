@@ -1,6 +1,6 @@
 # TouchBridge Android client
 
-This is the Android client for **TouchBridge 0.9.1**. Its controller interface is bundled inside the APK under `app/src/main/assets/controller/`, so the app can show the home screen, select profiles, edit layouts, preview controls and save preferences without a running desktop server.
+This is the Android client for **TouchBridge 0.10.0**. The client disconnects its active controller session when the activity leaves the foreground or is destroyed, releasing held input and the PC player slot. Its controller interface is bundled inside the APK under `app/src/main/assets/controller/`, so the app can show the home screen, select profiles, edit layouts, preview controls and save preferences without a running desktop server.
 
 ## Features
 
@@ -14,7 +14,7 @@ This is the Android client for **TouchBridge 0.9.1**. Its controller interface i
 - Adaptive sticks move the complete stick face to the first touch point; fixed-centre mode is also available.
 - Multiplayer support for up to four phones, each with its own player badge and virtual gamepad slot.
 - Keep the display awake while the controller screen is open; the setting is enabled by default and can be changed in Buttons & feedback.
-- Analog pedals, steering wheel, optional gyro steering and digital/analog trigger modes.
+- Digital LT/RT triggers are the default for new users; saved analog preferences are preserved and analog pressure remains available as an explicit option. Analog pedals, steering wheel and optional gyro steering are also supported.
 - Live latency display with RTT, p95 and jitter details.
 - System, Dark, AMOLED black and Light themes.
 - Check for the latest stable GitHub release from Settings → About. The app verifies the downloaded APK's package, version and signing certificate before opening Android's installer.
@@ -29,7 +29,7 @@ For a debug APK, run `../../scripts/build-android-debug.sh` from the repository 
 
 The shared web UI is copied from `../../internal/web/web/`. After editing those files, run `../../scripts/sync-android-assets.sh` from the repository root. `scripts/check.sh` verifies that the Android copy is up to date.
 
-The version is `0.9.1` (`versionCode` 16); `minSdk` is 23 and the project targets SDK 35. Android 17 (API 37) requires the `ACCESS_LOCAL_NETWORK` runtime permission for apps targeting API 37 or higher; do not raise the target SDK until this permission and its rationale/denial flow are implemented. Apps targeting 35 still use the legacy `INTERNET`-permission behaviour described by Android's [local network permission guide](https://developer.android.com/privacy-and-security/local-network-permission).
+The version is `0.10.0` (`versionCode` 17); `minSdk` is 23 and the project targets SDK 35. Android 17 (API 37) requires the `ACCESS_LOCAL_NETWORK` runtime permission for apps targeting API 37 or higher; do not raise the target SDK until this permission and its rationale/denial flow are implemented. Apps targeting 35 still use the legacy `INTERNET`-permission behaviour described by Android's [local network permission guide](https://developer.android.com/privacy-and-security/local-network-permission).
 
 ## Network permissions
 

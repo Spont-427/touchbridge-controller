@@ -29,6 +29,8 @@ Every proposed change must be reviewed and pass CI before merge. Security-sensit
 - All remote input messages are size- and range-checked before injection.
 - Gamepad axes/triggers are finite and bounded; button names are allow-listed and duplicates rejected.
 - Abandoned connections and page focus loss release held state.
+- The Android host calls `hostDisconnect()` when the activity stops or is destroyed, releasing local held input and closing the WebSocket so the PC frees the player slot.
+- Controller tracking for the terminal dashboard is updated on authenticated WebSocket connect/disconnect and is exposed only as a local in-process snapshot.
 - Application shutdown closes upgraded WebSocket connections and waits for handlers to release input before destroying virtual devices.
 - Profile changes, layout import/reset and entering editor mode clear any held gamepad state before rebuilding the control DOM.
 - WebSocket congestion retains only bounded movement and the latest gamepad snapshot instead of replaying stale input indefinitely.

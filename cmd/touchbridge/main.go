@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -22,7 +23,7 @@ import (
 	"github.com/Spont-427/touchbridge-controller/internal/web"
 )
 
-const appVersion = "0.9.1"
+const appVersion = "0.10.0"
 
 func main() {
 	listen := flag.String("listen", "0.0.0.0:8765", "HTTP listen address")
@@ -99,9 +100,18 @@ func main() {
 		}
 	}
 
+	// The dashboard draws in place on an interactive terminal. In that mode
+	// the regular logger is silenced so log lines cannot damage the display;
+	// connection events still reach the dashboard through Server.OnEvent.
+	useDashboard := isTerminal(os.Stdout) && !strings.EqualFold(os.Getenv("TERM"), "dumb")
+	serverLogOutput := io.Writer(os.Stdout)
+	if useDashboard {
+		serverLogOutput = io.Discard
+	}
+
 	var backend input.Backend
 	if *dryRun {
-		backend = &input.Mock{Logger: log.New(os.Stdout, "", log.LstdFlags)}
+		backend = &input.Mock{Logger: log.New(serverLogOutput, "", log.LstdFlags)}
 	} else {
 		backend, err = input.New()
 		if err != nil {
@@ -123,7 +133,12 @@ func main() {
 	pinExpiry := time.Now().Add(web.PairingTTL)
 	app := &web.Server{
 		PIN: pin, PINExpires: pinExpiry, Version: appVersion, TrustStore: trustStore,
-		Input: backend, Logger: log.New(os.Stdout, "", log.LstdFlags),
+		Input: backend, Logger: log.New(serverLogOutput, "", log.LstdFlags),
+	}
+	console := newDashboard(app, backend, appVersion, scheme, port, *udpPort, *dryRun)
+	if useDashboard {
+		app.OnEvent = console.recordEvent
+		log.SetOutput(io.Discard)
 	}
 
 	srv := &http.Server{
@@ -138,27 +153,38 @@ func main() {
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.Serve(listener) }()
-	go reportPINRenewals(ctx, app, log.New(os.Stdout, "", log.LstdFlags))
 
-	// net.Listen succeeded synchronously, so the port is bound before we claim
-	// readiness. A Serve error is still monitored and reported below.
-	fmt.Println("\nTouchBridge is ready")
-	fmt.Printf("  Controller URL : %s://<computer-ip>:%d\n", scheme, port)
-	fmt.Printf("  Pairing PIN    : %s  (valid for 10 minutes; renews automatically)\n", pin)
-	fmt.Println("  Android app    : Open TouchBridge → Find computers → select this PC")
-	fmt.Printf("  Listening      : %s\n", *listen)
-	if *dryRun {
-		fmt.Println("  Input mode     : DRY RUN (no desktop input will be sent)")
-	}
-	if provider, ok := backend.(input.GamepadStatusProvider); ok {
-		fmt.Printf("  Gamepad        : %s\n", provider.GamepadStatus())
-	}
-	if *tlsCert == "" {
-		fmt.Println("  Security       : HTTP is unencrypted; use only on a trusted private network")
+	var dashboardDone chan struct{}
+	if useDashboard {
+		dashboardDone = make(chan struct{})
+		go func() {
+			console.Run(ctx)
+			close(dashboardDone)
+		}()
+		go reportPINRenewals(ctx, app, log.New(io.Discard, "", 0))
 	} else {
-		fmt.Println("  Security       : HTTPS/WSS enabled")
+		go reportPINRenewals(ctx, app, log.New(os.Stdout, "", log.LstdFlags))
+
+		// net.Listen succeeded synchronously, so the port is bound before we
+		// claim readiness. A Serve error is still monitored and reported below.
+		fmt.Println("\nTouchBridge is ready")
+		fmt.Printf("  Controller URL : %s://<computer-ip>:%d\n", scheme, port)
+		fmt.Printf("  Pairing PIN    : %s  (valid for 10 minutes; renews automatically)\n", pin)
+		fmt.Println("  Android app    : Open TouchBridge → Find computers → select this PC")
+		fmt.Printf("  Listening      : %s\n", *listen)
+		if *dryRun {
+			fmt.Println("  Input mode     : DRY RUN (no desktop input will be sent)")
+		}
+		if provider, ok := backend.(input.GamepadStatusProvider); ok {
+			fmt.Printf("  Gamepad        : %s\n", provider.GamepadStatus())
+		}
+		if *tlsCert == "" {
+			fmt.Println("  Security       : HTTP is unencrypted; use only on a trusted private network")
+		} else {
+			fmt.Println("  Security       : HTTPS/WSS enabled")
+		}
+		fmt.Println("Press Ctrl+C to stop.")
 	}
-	fmt.Println("Press Ctrl+C to stop.")
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
@@ -173,6 +199,14 @@ func main() {
 	}
 
 	cancel()
+	if dashboardDone != nil {
+		select {
+		case <-dashboardDone:
+		case <-time.After(2 * time.Second):
+		}
+		// Restore normal logging once the terminal is usable again.
+		log.SetOutput(os.Stderr)
+	}
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer shutdownCancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
@@ -181,6 +215,9 @@ func main() {
 	}
 	if err := app.Shutdown(); err != nil {
 		log.Printf("close input backend: %v", err)
+	}
+	if useDashboard {
+		fmt.Println("TouchBridge stopped.")
 	}
 }
 

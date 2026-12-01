@@ -1051,3 +1051,160 @@ html[data-theme] #toolsScreen .mode-tab.active { background: var(--ui-primary-co
   #aboutScreen:not([hidden]), #layoutsScreen:not([hidden]), #toolsScreen:not([hidden]) { animation: none !important; }
   .bottom-nav-icon { transition: none !important; }
 }
+
+/* Connection controls and the simplified Computers screen. */
+.home-connection-button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--ui-primary);
+  color: var(--ui-on-primary);
+  font: 600 14px/1.2 Roboto, Arial, system-ui, sans-serif;
+  letter-spacing: 0;
+  touch-action: manipulation;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.home-connection-button:active { filter: brightness(.94); }
+.home-connection-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .6;
+}
+.home-connection-button.is-connected {
+  background: var(--ui-secondary-container);
+  color: var(--ui-on-secondary-container);
+}
+.home-connection-button.is-connected .home-connection-dot {
+  background: var(--ui-primary);
+  opacity: 1;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-primary) 22%, transparent);
+}
+.home-connection-button:focus-visible {
+  outline: 3px solid var(--ui-primary);
+  outline-offset: 3px;
+}
+
+#devicesScreen .connection-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--ui-surface-container);
+}
+.connection-card-copy { flex: 1 1 220px; min-width: 0; }
+.connection-card-copy h3 {
+  margin: 0;
+  color: var(--ui-on-surface);
+  font: 600 18px/1.35 Roboto, Arial, system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.connection-card-copy p {
+  margin: 6px 0 0;
+  color: var(--ui-on-surface-variant);
+  font: 400 14px/1.5 Roboto, Arial, system-ui, sans-serif;
+}
+.connection-card-actions { flex: 0 0 auto; display: flex; gap: 8px; }
+.connection-card-actions button { white-space: nowrap; }
+#devicesScreen .connection-card .hint { flex: 1 1 100%; margin: 0; }
+
+#devicesScreen .manual-pair {
+  margin-top: 24px;
+  border-radius: 24px;
+  background: var(--ui-surface-container);
+  overflow: hidden;
+}
+#devicesScreen .manual-pair > summary {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+#devicesScreen .manual-pair > summary::-webkit-details-marker { display: none; }
+.manual-pair-label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.manual-pair-label .eyebrow {
+  color: var(--ui-primary);
+  font: 600 12px/1.3 Roboto, Arial, system-ui, sans-serif;
+  letter-spacing: .8px;
+}
+.manual-pair-label strong {
+  color: var(--ui-on-surface);
+  font: 500 16px/1.35 Roboto, Arial, system-ui, sans-serif;
+}
+.manual-pair-chevron {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  fill: none;
+  stroke: var(--ui-on-surface-variant);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+#devicesScreen .manual-pair[open] .manual-pair-chevron { transform: rotate(180deg); }
+.manual-pair-body { display: grid; gap: 16px; padding: 2px 20px 20px; }
+.manual-pair-title {
+  margin: 0;
+  color: var(--ui-on-surface);
+  font: 600 16px/1.35 Roboto, Arial, system-ui, sans-serif;
+}
+.manual-pair-description {
+  margin: 0;
+  color: var(--ui-on-surface-variant);
+  font: 400 14px/1.5 Roboto, Arial, system-ui, sans-serif;
+}
+.manual-field { display: grid; gap: 8px; min-width: 0; }
+.manual-field > label {
+  color: var(--ui-on-surface-variant);
+  font: 500 14px/1.4 Roboto, Arial, system-ui, sans-serif;
+}
+#devicesScreen .manual-pair .manual-address-row { margin: 0; }
+#devicesScreen .manual-pair .manual-address-controls { width: 100%; min-width: 0; }
+#devicesScreen .manual-pair .pin-row { grid-template-columns: minmax(0, 1fr) auto; }
+#devicesScreen .manual-pair .pin-row input { grid-column: 1; grid-row: 1; }
+#devicesScreen .manual-pair .pin-row .primary-button { grid-column: 2; grid-row: 1; }
+#devicesScreen .manual-pair .manual-address-controls { grid-template-columns: minmax(0, 1fr) auto; }
+
+@media (max-width: 430px) {
+  .home-connection-button { padding: 0 14px; font-size: 13px; }
+  #devicesScreen .connection-card { padding: 18px; }
+  .connection-card-actions { width: 100%; }
+  .connection-card-actions button { flex: 1 1 0; }
+  #devicesScreen .manual-pair > summary { padding: 14px 16px; }
+  .manual-pair-body { padding: 2px 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-connection-button, .manual-pair-chevron { transition: none !important; }
+}
+
+/* Keep the brand row and the connection pill on one line on phones; the
+   wider "Disconnect" label would otherwise wrap the tagline and shift the
+   library grid when the connection state changes. */
+@media (max-width: 460px) {
+  .home-header .brand-copy p { display: none !important; }
+}
+#devicesScreen .device-row .forget-device {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 6px;
+}
+#devicesScreen .manual-pair > summary:focus-visible {
+  outline: 3px solid var(--ui-primary);
+  outline-offset: -3px;
+  border-radius: 24px;
+}

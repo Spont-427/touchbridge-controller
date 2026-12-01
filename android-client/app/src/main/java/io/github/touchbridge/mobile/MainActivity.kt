@@ -961,7 +961,23 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
     }
 
+    // Leaving the foreground (or closing the app) must not leave a ghost
+    // controller slot on the PC. The page releases held input and closes its
+    // WebSocket so the server frees the player immediately.
+    private fun disconnectControllerSession() {
+        webView?.evaluateJavascript(
+            "window.TouchBridge && window.TouchBridge.hostDisconnect && window.TouchBridge.hostDisconnect();",
+            null
+        )
+    }
+
+    override fun onStop() {
+        disconnectControllerSession()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        disconnectControllerSession()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pendingFileChooser?.onReceiveValue(null)
         pendingFileChooser = null

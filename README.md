@@ -4,11 +4,11 @@ TouchBridge turns Android phones into customizable wireless controllers for a Wi
 
 [GitHub repository](https://github.com/Spont-427/touchbridge-controller) · [Releases](https://github.com/Spont-427/touchbridge-controller/releases) · [Report a bug](https://github.com/Spont-427/touchbridge-controller/issues)
 
-**Version:** `0.9.1` · **Release status:** preparing the next stable release
+**Version:** `0.10.0` · **Release status:** preparing the next stable release
 
 ## Screenshot
 
-The landscape controller and layout editor retain their established visual design. The v0.9.0 refresh applies to the portrait library, computer connection and settings screens.
+The landscape controller and layout editor retain their established visual design. The portrait library, Computers screen and Settings received the v0.9.0 redesign; this release further refines the connection flow and adds a desktop terminal dashboard.
 
 <p align="center">
   <img src="docs/screenshots/controller-landscape.jpg" alt="TouchBridge landscape controller" width="100%">
@@ -21,17 +21,17 @@ You need the Android app on each phone and the desktop server on your PC. Downlo
 ### Android app
 
 <p>
-  <a href="https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-0.9.1.apk">
+  <a href="https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-0.10.0.apk">
     <img src="docs/assets/touchbridge-app-icon.png" alt="TouchBridge app icon" width="36" height="36" align="middle">
-    <strong>Download TouchBridge 0.9.1 for Android</strong>
+    <strong>Download TouchBridge 0.10.0 for Android</strong>
   </a>
 </p>
 
-The stable APK includes the TouchBridge launcher icon, including adaptive and density-specific resources. It is signed with the project's private release key and is the recommended download for normal use.
+The stable APK is signed with the project's private release key and is the recommended download for normal use.
 
-[Download the separate debug APK (for testing)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-0.9.1-debug.apk)
+[Download the separate debug APK (for testing)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-0.10.0-debug.apk)
 
-The debug APK is debug-signed and may expose WebView debugging. Use it for testing and troubleshooting, not as the normal stable installation. The `Release downloads` workflow builds and attaches it automatically. Only install APKs from the official TouchBridge Releases page. Android may still show its normal prompt for installing apps from outside the Play Store; an app icon does not replace Android's installation and security checks.
+The debug APK is debug-signed and may expose WebView debugging. Use it for testing and troubleshooting, not as the normal stable installation. The `Release downloads` workflow builds and attaches it automatically. Only install APKs from the official TouchBridge Releases page. Android may still show its normal prompt for installing apps from outside the Play Store.
 
 ### In-app updates
 
@@ -45,18 +45,19 @@ Choose the package for your PC:
 
 | PC | Download | Start it |
 |---|---|---|
-| Windows x64 (Intel/AMD) | [TouchBridge for Windows (.zip)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-Windows-x64.zip) | Extract the ZIP and double-click `Start-TouchBridge.bat`. Run `Setup-TouchBridge-Windows.bat` once for virtual gamepad support. |
-| Linux x86_64 | [TouchBridge for Linux x86_64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-Linux-x86_64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
-| Linux ARM64 | [TouchBridge for Linux ARM64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.9.1/TouchBridge-Linux-ARM64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
+| Windows x64 (Intel/AMD) | [TouchBridge for Windows (.zip)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-Windows-x64.zip) | Extract the ZIP and double-click `Start-TouchBridge.bat`. Run `Setup-TouchBridge-Windows.bat` once for virtual gamepad support. |
+| Linux x86_64 | [TouchBridge for Linux x86_64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-Linux-x86_64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
+| Linux ARM64 | [TouchBridge for Linux ARM64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-Linux-ARM64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
 
-The `Release downloads` GitHub Actions workflow builds and attaches the Windows and Linux packages plus the Android debug APK when a GitHub Release is published. Build the stable signed APK on your release machine with `scripts/build-android-release.sh`, then upload `TouchBridge-0.9.1.apk` to the same release. Use the same private release keystore that signed v0.9.0.
+The `Release downloads` GitHub Actions workflow builds and attaches the Windows and Linux packages plus the Android debug APK when a GitHub Release is published. Build the stable signed APK on your release machine with `scripts/build-android-release.sh`, then upload `TouchBridge-0.10.0.apk` to the same release. Use the same private release keystore that signed v0.9.1.
 
-## What's new in 0.9.1
+## What's new in 0.10.0
 
-- Set the supplied 18-control arrangement as the default **Xbox-style** layout, including dual sticks, a full D-pad, enlarged face/shoulder controls, Back/Start and clickable stick buttons.
-- Keep the existing GTA V, Red Dead Redemption 2 and Forza starter layouts unchanged.
-- New custom layouts now start from the updated Xbox-style arrangement.
-- Preserve any valid layout already saved on a device; the new starter arrangement applies when no Xbox-style layout has been customized or when the preset is reset.
+- **Digital triggers by default:** new users start with digital LT/RT buttons. Existing saved analog preferences are preserved; analog pressure can be selected explicitly in Settings.
+- **Simpler Computers screen:** a primary Find your computer card combines network scanning and connection status. Saved and nearby computers appear only when relevant; manual address and PIN entry are tucked into a collapsible Manual setup section that opens when pairing is needed.
+- **Connection shortcut:** the Layouts header shows Connect while offline and Disconnect while connected. Disconnect releases held input and closes the controller session.
+- **Background disconnect:** leaving the Android app's foreground releases held input and closes its WebSocket, freeing the PC's player slot immediately.
+- **Live desktop dashboard:** interactive terminals show server readiness, controller URL, current pairing PIN and renewal time, input/gamepad/discovery/security status, connected players and a rolling activity feed. Non-terminal output retains the plain startup report; `NO_COLOR` disables dashboard colours and `TERM=dumb` uses plain output.
 
 ## Features
 
@@ -73,9 +74,9 @@ The `Release downloads` GitHub Actions workflow builds and attaches the Windows 
 
 1. Start the desktop server on your PC.
 2. Connect each phone and the PC to the same trusted Wi-Fi network.
-3. Open TouchBridge on each phone and select **Computers**.
-4. Tap **Find computers** and select your PC. You can enter its address manually if it is not found.
-5. Enter the six-digit PIN shown by the desktop server.
+3. Open TouchBridge and tap **Connect** in the Layouts header, or open **Computers** from bottom navigation.
+4. Tap **Scan network** and select your PC. Open **Manual setup** to enter the address and six-digit PIN when discovery cannot find it or pairing is required.
+5. Once connected, the header action changes to **Disconnect**. Backgrounding or closing the Android app releases the connection and player slot.
 
 The server must remain running while the phones are being used as controllers.
 
@@ -116,6 +117,8 @@ go build -o touchbridge ./cmd/touchbridge
 ./touchbridge
 ```
 
+When launched in an interactive terminal, the desktop server displays its live dashboard. Piped, redirected and service-manager output remains line-oriented. See [Terminal dashboard](docs/terminal-dashboard.md).
+
 Build the Windows and Linux packages locally:
 
 ```sh
@@ -136,6 +139,7 @@ The in-app updater checks the APK package name, version, version code and signin
 - [Windows gamepad](docs/windows-gamepad.md)
 - [Controller UI](docs/controller-ui.md)
 - [TouchBridge design system](design-system/touchbridge/MASTER.md)
+- [Terminal dashboard](docs/terminal-dashboard.md)
 - [Network protocol](docs/protocol.md)
 - [Validation record](docs/validation.md)
 - [Security notes](SECURITY.md)

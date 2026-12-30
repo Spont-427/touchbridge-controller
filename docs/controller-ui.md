@@ -1,4 +1,4 @@
-# Controller UI and profiles (0.10.0)
+# Controller UI and profiles (0.11.0)
 
 The Android application bundles the shared controller UI locally under `app/src/main/assets/controller/`. The library, profiles, layout editor, stick settings and controller preview work without a desktop server. A server is needed only to transmit controller, keyboard or mouse state to a PC.
 
@@ -104,7 +104,7 @@ The add-control dropdown is grouped into two optgroups:
 | Face buttons (4) | `A`, `B`, `X`, `Y` arranged as a diamond |
 | Bumpers (LB / RB) | `LB` and `RB` |
 | Triggers (LT / RT) | `LT` and `RT` |
-| Pedals | Accelerator (`RT`) and brake (`LT`) with downward-increasing analog pressure |
+| Pedals | Accelerator (`RT`) and brake (`LT`) with analog pressure that matches the touched level (top is full pressure) |
 | Steering wheel | A single draggable wheel mapped to `left_x`; returns to centre on release |
 
 Sets are placed as a unit around the next free position and can be moved afterward; there is no group-drag behavior after placement. Any set that would exceed the 40-control cap is rejected as a whole.
@@ -134,9 +134,10 @@ The controller fills the viewport in landscape. A compact player badge, connecti
 - Pointer capture keeps a button held while the finger moves slightly outside it; release, cancellation and focus loss clear the state.
 - Sticks return to neutral on release, pointer cancellation, focus loss and connection loss.
 - Digital LT/RT send both the trigger button and full axis pressure; this keeps button and axis-based backends in sync.
-- Analog accelerator and brake pedals map to RT/LT and reach full pressure at the bottom of the pedal.
+- Analog accelerator and brake pedals map to RT/LT and reach full pressure at the top of the pedal. The fill rises from the bottom to the touched level.
 - The steering wheel maps pointer rotation to the left stick horizontal axis and self-centres on release.
-- Optional gyro steering is only active on layouts that contain a wheel. It uses a calibrated neutral position, low-pass filtering, a 1.5-degree deadzone and optional direction inversion.
+- Optional gyro steering is only active on layouts that contain a wheel. It uses a calibrated neutral position, low-pass filtering, a 1.5-degree deadzone and optional direction inversion. Wheel layouts show a small Tilt on/off button in the play HUD, and a level cue asks the player to hold the phone steady while the neutral position is captured.
+- The gyro settings screen shows a live level meter. Calibrate level position clears the saved neutral so the controller captures a new level position on the next entry.
 
 ## Haptics
 
@@ -167,7 +168,7 @@ Sticks return to their layout position and the knob resets on release, pointer c
 
 ## Storage
 
-Layout data is local to the app's WebView origin. The keys used by 0.10.0 are:
+Layout data is local to the app's WebView origin. The keys used by 0.11.0 are:
 
 | Key | Purpose |
 | --- | --- |

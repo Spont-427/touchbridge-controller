@@ -36,9 +36,11 @@
     return clamp(1 - y / height, 0, 1);
   }
 
-  // Pedals press downward: the bottom of the travel is full throttle/braking.
+  // Pedals use the same finger position as the trigger surface: the top of the
+  // travel is full throttle/braking and the bottom is released. The visual fill
+  // rises from the bottom to meet the finger, so it shows the touched level.
   function pedalPressure(clientY, rectTop, height) {
-    return 1 - triggerPressure(clientY, rectTop, height);
+    return triggerPressure(clientY, rectTop, height);
   }
 
   // A steering wheel maps rotation around its centre onto the left stick's
@@ -122,14 +124,35 @@
     },
     forza: {
       name: 'Forza Horizon',
-      description: 'Driving-oriented layout with larger trigger controls for acceleration and braking.'
+      description: 'Racing cockpit layout with a steering wheel, analog gas & brake pedals, gears, handbrake, rewind, camera, horn and map.'
     }
   });
 
+  const forzaHorizonControls = [
+    { id: 'forza-wheel', kind: 'wheel', label: 'STEER', x: 19, y: 60, size: 184 },
+    { id: 'forza-gas', kind: 'button', button: 'RT', pedal: true, label: 'GAS', x: 91, y: 66, size: 146 },
+    { id: 'forza-brake', kind: 'button', button: 'LT', pedal: true, label: 'BRAKE', x: 77, y: 69, size: 126 },
+    { id: 'right-stick', kind: 'stick', side: 'right', label: 'LOOK', x: 43, y: 70, size: 96 },
+    { id: 'forza-handbrake', kind: 'button', button: 'A', label: 'E-BRK', x: 59, y: 67, size: 64 },
+    { id: 'forza-shift-down', kind: 'button', button: 'X', label: 'GEAR -', x: 57, y: 40, size: 54 },
+    { id: 'forza-shift-up', kind: 'button', button: 'B', label: 'GEAR +', x: 69, y: 40, size: 54 },
+    { id: 'forza-rewind', kind: 'button', button: 'Y', label: 'REWIND', x: 63, y: 21, size: 52 },
+    { id: 'forza-clutch', kind: 'button', button: 'LB', label: 'CLUTCH', x: 35, y: 25, size: 50 },
+    { id: 'forza-camera', kind: 'button', button: 'RB', label: 'CAM', x: 22, y: 19, size: 48 },
+    { id: 'forza-horn', kind: 'button', button: 'LS', label: 'HORN', x: 10, y: 21, size: 48 },
+    { id: 'forza-map', kind: 'button', button: 'BACK', label: 'MAP', x: 43, y: 13, size: 46 },
+    { id: 'forza-pause', kind: 'button', button: 'START', label: 'PAUSE', x: 53, y: 13, size: 46 },
+    { id: 'forza-dpad-up', kind: 'button', button: 'DPAD_UP', label: '▲', x: 86, y: 24, size: 40 },
+    { id: 'forza-dpad-down', kind: 'button', button: 'DPAD_DOWN', label: '▼', x: 86, y: 40, size: 40 }
+  ];
+
   function createProfile(profileId) {
-    // The Xbox-style profile uses the current default layout. Keep the original
-    // starter geometry for the game-specific presets so this change does not
-    // silently rearrange GTA V, Red Dead 2 or Forza layouts.
+    // The Xbox-style profile uses the current default layout, and Forza Horizon
+    // uses the dedicated racing cockpit layout with a wheel and analog pedals.
+    // Keep the original starter geometry for the remaining legacy presets.
+    if (profileId === 'forza') {
+      return forzaHorizonControls.map(control => ({ ...control }));
+    }
     const sourceControls = profileId === 'generic' ? xboxStyleControls : legacyBaseControls;
     const controls = sourceControls.map(control => ({ ...control }));
     if (profileId === 'gta') {
@@ -144,13 +167,6 @@
       Object.assign(controls.find(c => c.id === 'right-stick'), { x: 79, y: 75, size: 140 });
       Object.assign(controls.find(c => c.id === 'face-a'), { x: 78, y: 42, size: 49 });
       Object.assign(controls.find(c => c.id === 'face-b'), { x: 87, y: 33, size: 49 });
-    } else if (profileId === 'forza') {
-      Object.assign(controls.find(c => c.id === 'left-stick'), { x: 22, y: 76, size: 126 });
-      Object.assign(controls.find(c => c.id === 'right-stick'), { x: 77, y: 76, size: 126 });
-      Object.assign(controls.find(c => c.id === 'left-trigger'), { x: 11, y: 10, size: 61 });
-      Object.assign(controls.find(c => c.id === 'right-trigger'), { x: 89, y: 10, size: 61 });
-      Object.assign(controls.find(c => c.id === 'left-bumper'), { x: 27, y: 10, size: 45 });
-      Object.assign(controls.find(c => c.id === 'right-bumper'), { x: 73, y: 10, size: 45 });
     }
     return controls;
   }
@@ -226,7 +242,7 @@
       if (item.opacity !== undefined && (!Number.isFinite(item.opacity) || item.opacity < 0.25 || item.opacity > 1)) return false;
       if (item.hint !== undefined && (typeof item.hint !== 'string' || item.hint.length > 100)) return false;
     }
-    return stickSides.has('left') && stickSides.has('right');
+    return (stickSides.has('left') || wheels === 1) && stickSides.has('right');
   }
 
   const api = { BUTTONS, clamp, normalizeStick, triggerPressure, pedalPressure, wheelAxis, steeringFromTilt, snapPercent, findOpenPosition, isInteractiveTarget, PROFILE_META, createProfile, validateLayout };

@@ -39,6 +39,13 @@ type GamepadSlotBackend interface {
 	ResetGamepadSlot(slot int) error
 }
 
+// GamepadDisconnectBackend is implemented by backends that can unplug or
+// destroy a player's virtual controller when its session disconnects so games
+// stop seeing a ghost controller after a client leaves.
+type GamepadDisconnectBackend interface {
+	DisconnectGamepadSlot(slot int) error
+}
+
 // GamepadStatusProvider returns a human-readable explanation for the
 // capability response. It must not include local paths, secrets or PINs.
 type GamepadStatusProvider interface {

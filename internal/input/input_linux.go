@@ -61,10 +61,12 @@ type linuxGamepad struct {
 }
 
 type Linux struct {
-	file     *os.File
-	gamepads [MaxGamepadSlots]*linuxGamepad
-	heldKeys map[string]bool
-	heldBtns map[string]bool
+	file             *os.File
+	gamepads         [MaxGamepadSlots]*linuxGamepad
+	gamepadSupported bool
+	gamepadErr       string
+	heldKeys         map[string]bool
+	heldBtns         map[string]bool
 }
 
 func New() (Backend, error) {
@@ -108,13 +110,17 @@ func New() (Backend, error) {
 		return fail(fmt.Errorf("create uinput device: %w", err))
 	}
 	// Gamepad creation is optional: mouse/keyboard remains usable on systems
-	// whose uinput policy permits only the primary virtual input device. The
-	// first pad is created eagerly as a capability probe; additional player
-	// pads are created lazily when their slot is used.
+	// whose uinput policy permits only the primary virtual input device. Probe
+	// once at startup and immediately destroy the probe device so no ghost
+	// controller appears before a phone actually connects and sends input.
 	if gamepad, err := createLinuxGamepad(); err != nil {
-		l.gamepads[0] = &linuxGamepad{err: err.Error()}
+		l.gamepadErr = err.Error()
 	} else {
-		l.gamepads[0] = gamepad
+		l.gamepadSupported = true
+		if gamepad.file != nil {
+			_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, gamepad.file.Fd(), uiDevDestroy, 0)
+			_ = gamepad.file.Close()
+		}
 	}
 	return l, nil
 }
@@ -268,7 +274,7 @@ func (l *Linux) gamepad(slot int) (*linuxGamepad, error) {
 }
 
 func (l *Linux) GamepadAvailable() bool {
-	return l.gamepads[0] != nil && l.gamepads[0].ready
+	return l.gamepadSupported
 }
 
 func (l *Linux) GamepadSlotCount() int { return MaxGamepadSlots }
@@ -277,8 +283,8 @@ func (l *Linux) GamepadStatus() string {
 	if l.GamepadAvailable() {
 		return "Linux uinput virtual gamepad ready (up to 4 players)"
 	}
-	if l.gamepads[0] != nil && l.gamepads[0].err != "" {
-		return "Linux virtual gamepad unavailable: " + l.gamepads[0].err
+	if l.gamepadErr != "" {
+		return "Linux virtual gamepad unavailable: " + l.gamepadErr
 	}
 	return "Linux virtual gamepad unavailable"
 }
@@ -345,6 +351,28 @@ func (l *Linux) ResetGamepadSlot(slot int) error {
 		return nil
 	}
 	return l.SetGamepadStateSlot(slot, GamepadState{})
+}
+
+func (l *Linux) DisconnectGamepadSlot(slot int) error {
+	if slot < 0 || slot >= MaxGamepadSlots || l.gamepads[slot] == nil {
+		return nil
+	}
+	gamepad := l.gamepads[slot]
+	l.gamepads[slot] = nil
+	if !gamepad.ready || gamepad.file == nil {
+		return nil
+	}
+	_ = l.writeGamepadEvents(gamepad.file, []linuxEvent{
+		{typ: evAbs, code: absX, value: 0},
+		{typ: evAbs, code: absY, value: 0},
+		{typ: evAbs, code: absRX, value: 0},
+		{typ: evAbs, code: absRY, value: 0},
+		{typ: evAbs, code: absZ, value: 0},
+		{typ: evAbs, code: absRZ, value: 0},
+		syncEvent(),
+	})
+	_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, gamepad.file.Fd(), uiDevDestroy, 0)
+	return gamepad.file.Close()
 }
 
 func syncEvent() linuxEvent { return linuxEvent{typ: evSyn} }

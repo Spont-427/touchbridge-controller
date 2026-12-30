@@ -1,6 +1,7 @@
 package io.github.touchbridge.mobile
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -22,6 +23,8 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Base64
 import android.util.Log
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.MimeTypeMap
@@ -71,6 +74,9 @@ class MainActivity : Activity() {
     private val scanRunning = AtomicBoolean(false)
     private var webView: WebView? = null
     private var immersiveLandscape = false
+    private var suppressNotifications = true
+    private var dndAppliedByApp = false
+    private var previousInterruptionFilter: Int? = null
     private var lightTheme = false
     private var amoledTheme = true
     private var pendingFileChooser: ValueCallback<Array<Uri>>? = null
@@ -326,6 +332,36 @@ class MainActivity : Activity() {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setSuppressNotifications(enabled: Boolean) {
+            mainHandler.post {
+                suppressNotifications = enabled
+                applyNotificationSuppression(immersiveLandscape && enabled)
+            }
+        }
+
+        @JavascriptInterface
+        fun hasNotificationPolicyAccess(): Boolean {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                manager?.isNotificationPolicyAccessGranted == true
+            } else {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun requestNotificationPolicyAccess() {
+            mainHandler.post {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return@post
+                try {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Notification settings are unavailable on this device.", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -852,11 +888,26 @@ class MainActivity : Activity() {
     private fun enterImmersiveLandscape() {
         immersiveLandscape = true
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         applyImmersiveFlags()
+        applyNotificationSuppression(suppressNotifications)
     }
 
     @Suppress("DEPRECATION")
     private fun applyImmersiveFlags() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+            return
+        }
         window.decorView.systemUiVisibility = (
             android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
                 android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -870,9 +921,47 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun leaveImmersiveLandscape() {
         immersiveLandscape = false
+        applyNotificationSuppression(false)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(true)
+            window.insetsController?.show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+        } else {
+            window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        }
         applySystemBars()
+    }
+
+    private fun applyNotificationSuppression(active: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        if (!manager.isNotificationPolicyAccessGranted) {
+            dndAppliedByApp = false
+            previousInterruptionFilter = null
+            return
+        }
+        try {
+            if (active) {
+                if (!dndAppliedByApp) {
+                    previousInterruptionFilter = manager.currentInterruptionFilter
+                    manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+                    dndAppliedByApp = true
+                }
+            } else if (dndAppliedByApp) {
+                val restore = previousInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL
+                manager.setInterruptionFilter(restore)
+                dndAppliedByApp = false
+                previousInterruptionFilter = null
+            }
+        } catch (_: Exception) {
+            // Never disrupt gameplay if the OS declines the interruption filter change.
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -908,6 +997,20 @@ class MainActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && immersiveLandscape) applyImmersiveFlags()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (immersiveLandscape) {
+            applyImmersiveFlags()
+            applyNotificationSuppression(suppressNotifications)
+        }
+        // Refresh the DND status in the welcome and settings screens when the
+        // user returns from Android's notification access settings.
+        webView?.evaluateJavascript(
+            "window.TouchBridge && window.TouchBridge.refreshPermissions && window.TouchBridge.refreshPermissions();",
+            null
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -972,11 +1075,13 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        applyNotificationSuppression(false)
         disconnectControllerSession()
         super.onStop()
     }
 
     override fun onDestroy() {
+        applyNotificationSuppression(false)
         disconnectControllerSession()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pendingFileChooser?.onReceiveValue(null)

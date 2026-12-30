@@ -61,3 +61,13 @@ func (m *Mock) ResetGamepadSlot(slot int) error {
 	m.logf("gamepad slot %d reset", slot)
 	return nil
 }
+func (m *Mock) DisconnectGamepadSlot(slot int) error {
+	if slot < 0 || slot >= MaxGamepadSlots {
+		return ErrUnsupported
+	}
+	m.mu.Lock()
+	delete(m.states, slot)
+	m.mu.Unlock()
+	m.logf("gamepad slot %d disconnected", slot)
+	return nil
+}

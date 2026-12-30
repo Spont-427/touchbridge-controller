@@ -30,6 +30,7 @@ type gamepadProvider interface {
 	GamepadStatus() string
 	SetGamepadState(GamepadState) error
 	ResetGamepad() error
+	DisconnectGamepad() error
 	Close() error
 }
 
@@ -243,4 +244,16 @@ func (w *Windows) ResetGamepadSlot(slot int) error {
 		return nil
 	}
 	return w.gamepads[slot].ResetGamepad()
+}
+
+func (w *Windows) DisconnectGamepadSlot(slot int) error {
+	if slot < 0 || slot >= len(w.gamepads) || w.gamepads[slot] == nil {
+		return nil
+	}
+	err := w.gamepads[slot].DisconnectGamepad()
+	if err != nil {
+		_ = w.gamepads[slot].Close()
+		w.gamepads[slot] = nil
+	}
+	return err
 }

@@ -264,8 +264,8 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	s.inputMu.Unlock()
 	defer func() {
 		s.inputMu.Lock()
-		if err := session.ReleaseAll(); err != nil {
-			s.Logger.Printf("could not release all input from player %d: %v", slot+1, err)
+		if err := session.Disconnect(); err != nil {
+			s.Logger.Printf("could not disconnect input from player %d: %v", slot+1, err)
 		}
 		s.inputMu.Unlock()
 		s.releaseControllerSlot(slot)

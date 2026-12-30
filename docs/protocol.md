@@ -1,4 +1,4 @@
-# TouchBridge LAN protocol (0.10.0)
+# TouchBridge LAN protocol (0.11.0)
 
 TouchBridge uses a small JSON protocol over a persistent WebSocket connection. The default TCP listener is port `8765`.
 
@@ -29,7 +29,7 @@ The desktop terminal shows a cryptographically generated six-digit PIN. It is va
 The server limits failed attempts to five per source IP per minute and forty total per minute. Up to four authenticated controllers may be connected at once; each receives the next free player slot. Authentication succeeds with:
 
 ```json
-{"type":"auth_ok","server_version":"0.10.0","player":2,"player_index":1,"max_controllers":4}
+{"type":"auth_ok","server_version":"0.11.0","player":2,"player_index":1,"max_controllers":4}
 ```
 
 `player` is one-based for display, `player_index` is the zero-based virtual-gamepad slot, and `max_controllers` is the server limit. Older servers omit these fields, so clients treat a missing player as 1 and a missing limit as 1. The `server_version` field identifies the connected desktop build; older clients may ignore it, and clients should tolerate its absence when connecting to older servers. The server then sends a `capabilities` message describing whether the selected desktop input backend exposes a virtual gamepad and repeating the player assignment. Otherwise it sends `auth_error`, `rate_limited` or `controller_busy` and closes the connection. `controller_busy` includes `max_controllers` and is only sent when every player slot is occupied. The PIN is a short local pairing code, not a replacement for encrypted transport; use only trusted private networks unless TLS is configured.
@@ -64,7 +64,7 @@ The controller sends complete state snapshots rather than individual axis deltas
 
 Stick axes are normalized to `[-1, 1]`; triggers are normalized to `[0, 1]`. `buttons` contains the currently held controls from the supported set `A`, `B`, `X`, `Y`, `LB`, `RB`, `BACK`, `START`, `GUIDE`, `LS`, `RS`, and `DPAD_UP`, `DPAD_DOWN`, `DPAD_LEFT`, `DPAD_RIGHT`. Values outside those ranges, non-finite numbers, unknown buttons and duplicate button names are rejected.
 
-Use `{"type":"gamepad_reset"}` to return all axes, triggers and buttons to neutral. A client disconnect and `release_all` also reset only that player's virtual gamepad and release that client's held keyboard and mouse controls. Keyboard keys and mouse buttons are shared desktop inputs: a key/button stays down until every session holding it has released it, so one player cannot release another player's hold. Each player's `gamepad_state` is written to its assigned slot. Linux exposes up to four evdev-compatible virtual gamepads through `/dev/uinput` when the kernel module and permissions allow it. Windows exposes up to four Xbox 360-compatible controllers through ViGEmBus when the driver is installed; without it, `capabilities.gamepad` is `false` and only mouse and keyboard input are accepted.
+Use `{"type":"gamepad_reset"}` to return all axes, triggers and buttons to neutral. A `release_all` message resets that player's virtual gamepad state. When a client disconnects, the server also destroys or unplugs that player's virtual gamepad device so the operating system and games no longer see a disconnected player, then releases that client's held keyboard and mouse controls. Keyboard keys and mouse buttons are shared desktop inputs: a key/button stays down until every session holding it has released it, so one player cannot release another player's hold. Each player's `gamepad_state` is written to its assigned slot. Linux exposes up to four evdev-compatible virtual gamepads through `/dev/uinput` when the kernel module and permissions allow it. Windows exposes up to four Xbox 360-compatible controllers through ViGEmBus when the driver is installed; without it, `capabilities.gamepad` is `false` and only mouse and keyboard input are accepted.
 
 ## Keepalive and latency probe
 

@@ -5,7 +5,7 @@
     back: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
     computer: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
     pointer: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 10-7 1-3 7L5 3Z"/></svg>',
-    keyboard: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h.01M11 9h.01M15 9h.01M7 12h.01M11 12h.01M15 12h.01M8 15h8"/></svg>',
+    keyboard: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>',
     crosshair: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>',
     tune: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10m4 0h2M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>'
   };
@@ -88,14 +88,27 @@
   const manualAddressInput = $('manualAddressInput');
   const controllerSettingsPanel = $('controllerSettingsPanel');
   const editorAdvancedPanel = $('editorAdvancedPanel');
+  const homeManageLayoutsButton = $('homeManageLayoutsButton');
   const hapticsEnabled = $('hapticsEnabled');
   const keepScreenOn = $('keepScreenOn');
+  const blockPopupsEnabled = $('blockPopupsEnabled');
+  const dndAccessRow = $('dndAccessRow');
+  const dndAccessStatus = $('dndAccessStatus');
+  const dndAccessButton = $('dndAccessButton');
   const triggerModeSelect = $('triggerModeSelect');
   const themeSelect = $('themeSelect');
   const gyroSteeringEnabled = $('gyroSteeringEnabled');
   const gyroInvert = $('gyroInvert');
   const gyroCalibrateButton = $('gyroCalibrateButton');
   const gyroStatus = $('gyroStatus');
+  const gyroCalibrateCue = $('gyroCalibrateCue');
+  const gyroCueBubble = $('gyroCueBubble');
+  const gyroCueText = $('gyroCueText');
+  const gyroCueOverlay = $('gyroCueOverlay');
+  const gyroOverlayBubble = $('gyroOverlayBubble');
+  const gyroOverlayText = $('gyroOverlayText');
+  const tiltToggleButton = $('tiltToggleButton');
+  const tiltToggleLabel = $('tiltToggleLabel');
   const appVersionValue = $('appVersionValue');
   const aboutServerVersion = $('aboutServerVersion');
   const aboutConnectionState = $('aboutConnectionState');
@@ -104,6 +117,15 @@
   const installUpdateButton = $('installUpdateButton');
   const updateStatus = $('updateStatus');
   let availableUpdateVersion = '';
+  const welcomeScreen = $('welcomeScreen');
+  const welcomeSkipButton = $('welcomeSkipButton');
+  const welcomeBackButton = $('welcomeBackButton');
+  const welcomeNextButton = $('welcomeNextButton');
+  const welcomeDots = $('welcomeDots');
+  const welcomeThemeGrid = $('welcomeThemeGrid');
+  const welcomeDndButton = $('welcomeDndButton');
+  const welcomeDndStatus = $('welcomeDndStatus');
+  const appearanceThemeGrid = $('appearanceThemeGrid');
   const profileGrid = $('profileGrid');
   const libraryCount = $('libraryCount');
   const layoutsScreen = $('layoutsScreen');
@@ -168,8 +190,12 @@
   let editorGridEnabled = true;
   let editorSnapEnabled = true;
   let currentScreen = 'home';
+  let welcomeStep = 0;
+  const WELCOME_TOTAL_STEPS = 4;
+  const WELCOME_SEEN_KEY = 'touchbridge.welcomeSeen';
   const screenScrollPositions = new Map();
   let editorReturnScreen = 'home';
+  let layoutsReturnScreen = 'settings';
   let selectedServer = null;
   let connectedServerVersion = '';
   let playerNumber = 0;
@@ -187,7 +213,14 @@
   let gyroListening = false;
   let gyroNeutral = null;
   let gyroLastTilt = 0;
+  let gyroLatestTilt = null;
   let gyroFiltered = 0;
+  let gyroCalibrating = false;
+  let gyroCueTimer = 0;
+  let gyroCalibrationTimer = 0;
+  let gyroCalibrationRef = null;
+  let gyroCalibrationSamples = [];
+  const GYRO_NEUTRAL_KEY = 'touchbridge.gyro.neutral';
   const GYRO_MAX_TILT = 28;
   const WHEEL_MAX_ROTATION = Math.PI * 0.75;
 
@@ -195,16 +228,45 @@
   // a small registry plus one layout blob per id under touchbridge.layout.<id>.
   const PRESET_CARDS = Object.freeze({
     generic: { name: 'Xbox-style', subtitle: 'Dual stick', art: 'generic' },
-    gta: { name: 'GTA V', subtitle: 'On foot · Driving', art: 'gta' },
-    rdr2: { name: 'Red Dead 2', subtitle: 'Dual stick', art: 'rdr' },
-    forza: { name: 'Forza Horizon', subtitle: 'Driving · Triggers', art: 'forza' }
+    forza: { name: 'Forza Horizon', subtitle: 'Wheel · Pedals', art: 'forza' }
   });
+  const HOME_PRESET_IDS = Object.freeze(['generic', 'forza']);
   const PROFILE_ART = Object.freeze({
-    generic: '<svg class="controller-preview" viewBox="0 0 320 140" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="94" r="22"/><circle cx="60" cy="94" r="7"/><circle cx="260" cy="94" r="22"/><circle cx="260" cy="94" r="7"/><circle cx="232" cy="43" r="9"/><circle cx="214" cy="61" r="9"/><circle cx="250" cy="61" r="9"/><circle cx="232" cy="79" r="9"/></g><g fill="currentColor" opacity=".82"><rect x="126" y="39" width="15" height="15" rx="3"/><rect x="110" y="55" width="15" height="15" rx="3"/><rect x="126" y="71" width="15" height="15" rx="3"/><rect x="142" y="55" width="15" height="15" rx="3"/></g><g fill="currentColor" font-family="system-ui, sans-serif" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central"><text x="232" y="43">Y</text><text x="214" y="61">X</text><text x="250" y="61">B</text><text x="232" y="79">A</text></g></svg>',
-    gta: '<svg class="controller-preview" viewBox="0 0 320 140" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="94" r="22"/><circle cx="60" cy="94" r="7"/><circle cx="260" cy="94" r="22"/><circle cx="260" cy="94" r="7"/><circle cx="222" cy="43" r="9"/><circle cx="204" cy="61" r="9"/><circle cx="240" cy="61" r="9"/><circle cx="222" cy="79" r="9"/></g><g fill="currentColor" font-family="system-ui, sans-serif" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central"><text x="222" y="43">Y</text><text x="204" y="61">X</text><text x="240" y="61">B</text><text x="222" y="79">A</text></g></svg>',
-    rdr: '<svg class="controller-preview" viewBox="0 0 320 140" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="94" r="22"/><circle cx="60" cy="94" r="7"/><circle cx="260" cy="94" r="22"/><circle cx="260" cy="94" r="7"/><circle cx="232" cy="43" r="9"/><circle cx="214" cy="61" r="9"/><circle cx="250" cy="61" r="9"/><circle cx="232" cy="79" r="9"/></g><g fill="currentColor" opacity=".82"><rect x="126" y="39" width="15" height="15" rx="3"/><rect x="110" y="55" width="15" height="15" rx="3"/><rect x="126" y="71" width="15" height="15" rx="3"/><rect x="142" y="55" width="15" height="15" rx="3"/></g><g fill="currentColor" font-family="system-ui, sans-serif" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central"><text x="232" y="43">Y</text><text x="214" y="61">X</text><text x="250" y="61">B</text><text x="232" y="79">A</text></g></svg>',
-    forza: '<svg class="controller-preview" viewBox="0 0 320 140" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="38" y="20" width="58" height="24" rx="12"/><rect x="224" y="20" width="58" height="24" rx="12"/><circle cx="160" cy="76" r="37"/><circle cx="160" cy="76" r="13"/><path d="M160 39v24m-31 13 20 0m42 0h-20M160 89v23"/></g><g fill="currentColor" font-family="system-ui, sans-serif" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central"><text x="67" y="32">LT</text><text x="253" y="32">RT</text></g></svg>'
+    generic: '<svg class="controller-preview" viewBox="0 0 320 140" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".45"><rect x="38" y="12" width="38" height="10" rx="5"/><rect x="82" y="14" width="30" height="8" rx="4"/><rect x="208" y="14" width="30" height="8" rx="4"/><rect x="244" y="12" width="38" height="10" rx="5"/></g><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="66" cy="56" r="21"/><circle cx="66" cy="56" r="7.5"/><circle cx="196" cy="98" r="20"/><circle cx="196" cy="98" r="7"/><circle cx="250" cy="36" r="9.5"/><circle cx="230" cy="56" r="9.5"/><circle cx="270" cy="56" r="9.5"/><circle cx="250" cy="76" r="9.5"/></g><g fill="currentColor" opacity=".8"><rect x="110" y="77" width="13" height="13" rx="3.5"/><rect x="96" y="91" width="13" height="13" rx="3.5"/><rect x="124" y="91" width="13" height="13" rx="3.5"/><rect x="110" y="105" width="13" height="13" rx="3.5"/><rect x="145" y="48" width="11" height="5" rx="2.5" opacity=".55"/><rect x="164" y="48" width="11" height="5" rx="2.5" opacity=".55"/></g><g fill="currentColor" font-family="Roboto, system-ui, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" dominant-baseline="central"><text x="250" y="36.5">Y</text><text x="230" y="56.5">X</text><text x="270" y="56.5">B</text><text x="250" y="76.5">A</text></g></svg>',
+    forza: '<svg class="controller-preview" viewBox="0 0 320 140" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M59 42a48 48 0 0 1 82 0" stroke-width="2" opacity=".35" stroke-dasharray="3 6"/><circle cx="100" cy="74" r="39" stroke-width="9" opacity=".9"/><line x1="100" y1="30.5" x2="100" y2="39.5" stroke="#ef6b6b" stroke-width="4.5"/><path d="M63 74h23M114 74h23M100 88v24" stroke-width="5.5" opacity=".78"/><circle cx="100" cy="74" r="13.5" fill="currentColor" fill-opacity=".14" stroke-width="2.6"/></g><g stroke="currentColor" fill="currentColor" fill-opacity=".08" stroke-width="2.4"><rect x="202" y="38" width="38" height="72" rx="10"/><rect x="250" y="28" width="38" height="82" rx="10"/></g><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".5"><line x1="212" y1="56" x2="230" y2="56"/><line x1="212" y1="68" x2="230" y2="68"/><line x1="212" y1="80" x2="230" y2="80"/><line x1="260" y1="48" x2="278" y2="48"/><line x1="260" y1="60" x2="278" y2="60"/><line x1="260" y1="72" x2="278" y2="72"/><line x1="260" y1="84" x2="278" y2="84"/></g><line x1="212" y1="45" x2="230" y2="45" stroke="#ef6b6b" stroke-width="3" stroke-linecap="round"/><line x1="260" y1="36" x2="278" y2="36" stroke="#53c78d" stroke-width="3" stroke-linecap="round"/><g fill="currentColor" font-family="Roboto, system-ui, sans-serif" font-size="7.5" font-weight="700" text-anchor="middle" opacity=".82"><text x="221" y="99">BRK</text><text x="269" y="99">GAS</text></g></svg>'
   });
+  const WHEEL_SVG = '<svg class="wheel-svg" viewBox="0 0 200 200" aria-hidden="true">'
+    + '<defs><linearGradient id="tbSpokeGrad" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0%" stop-color="#8b96a6"/>'
+    + '<stop offset="50%" stop-color="#4e5866"/>'
+    + '<stop offset="100%" stop-color="#2b313a"/>'
+    + '</linearGradient></defs>'
+    + '<g class="wheel-scale">'
+    + '<path d="M36 146A80 80 0 1 1 164 146" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="2.5" stroke-linecap="round"/>'
+    + '<line x1="100" y1="11" x2="100" y2="21" stroke="currentColor" stroke-opacity=".65" stroke-width="2.5" stroke-linecap="round"/>'
+    + '<line x1="58" y1="22" x2="62" y2="30" stroke="currentColor" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>'
+    + '<line x1="142" y1="22" x2="138" y2="30" stroke="currentColor" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>'
+    + '<line x1="27" y1="58" x2="35" y2="62" stroke="currentColor" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>'
+    + '<line x1="173" y1="58" x2="165" y2="62" stroke="currentColor" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>'
+    + '</g>'
+    + '<g class="wheel-rim">'
+    + '<path d="M33 102H74L84 114H39Z" fill="url(#tbSpokeGrad)" class="wheel-spoke"/>'
+    + '<path d="M167 102H126L116 114H161Z" fill="url(#tbSpokeGrad)" class="wheel-spoke"/>'
+    + '<path d="M88 122L81 166H94L98 124Z" fill="url(#tbSpokeGrad)" class="wheel-spoke"/>'
+    + '<path d="M112 122L119 166H106L102 124Z" fill="url(#tbSpokeGrad)" class="wheel-spoke"/>'
+    + '<circle cx="100" cy="100" r="71" fill="none" class="wheel-rim-shadow" stroke-width="20"/>'
+    + '<circle cx="100" cy="100" r="71" fill="none" class="wheel-rim-body" stroke-width="16"/>'
+    + '<circle cx="100" cy="100" r="78.5" fill="none" class="wheel-rim-sheen" stroke-width="1.2"/>'
+    + '<circle cx="100" cy="100" r="63.5" fill="none" class="wheel-rim-inner" stroke-width="1"/>'
+    + '<path d="M31 82A71 71 0 0 0 31 118" fill="none" class="wheel-grip" stroke-width="19" stroke-linecap="round"/>'
+    + '<path d="M169 82A71 71 0 0 1 169 118" fill="none" class="wheel-grip" stroke-width="19" stroke-linecap="round"/>'
+    + '<path d="M95 29.2A71 71 0 0 1 105 29.2" fill="none" class="wheel-top-stripe" stroke-width="17"/>'
+    + '<circle cx="100" cy="100" r="27" class="wheel-hub-outer"/>'
+    + '<circle cx="100" cy="100" r="21" class="wheel-hub-inner"/>'
+    + '<circle cx="100" cy="100" r="9.5" class="wheel-hub-cap"/>'
+    + '<circle cx="100" cy="100" r="3" class="wheel-hub-dot"/>'
+    + '</g>'
+    + '</svg>';
   const PROFILES_KEY = 'touchbridge.profiles';
   const LAYOUT_STATUS_DEFAULT = 'Preset layouts can be duplicated but not deleted.';
   const BUTTON_LABELS = Object.freeze({
@@ -280,6 +342,61 @@
     } catch (_) {
       // Browsers and older hosts simply keep their normal sleep behaviour.
     }
+  }
+
+  function applyNotificationSuppression() {
+    const enabled = Boolean(blockPopupsEnabled?.checked);
+    try {
+      if (window.TouchBridgeAndroid?.setSuppressNotifications) {
+        window.TouchBridgeAndroid.setSuppressNotifications(enabled);
+      }
+    } catch (_) {
+      // Browsers and older hosts ignore notification policy controls.
+    }
+    refreshDndAccessStatus();
+  }
+
+  function refreshDndAccessStatus() {
+    if (!dndAccessRow || !dndAccessStatus || !dndAccessButton) return;
+    const bridge = window.TouchBridgeAndroid;
+    if (!bridge?.hasNotificationPolicyAccess) {
+      dndAccessRow.hidden = true;
+      return;
+    }
+    const enabled = Boolean(blockPopupsEnabled?.checked);
+    if (!enabled) {
+      dndAccessRow.hidden = true;
+      return;
+    }
+    let granted = false;
+    try { granted = Boolean(bridge.hasNotificationPolicyAccess()); } catch (_) { granted = false; }
+    dndAccessRow.hidden = false;
+    dndAccessButton.hidden = granted;
+    dndAccessStatus.textContent = granted
+      ? 'Do Not Disturb access granted. Popup notifications are silenced while playing.'
+      : 'Allow Do Not Disturb access so Android can silence popup notifications while playing.';
+  }
+
+  function refreshWelcomeDndStatus() {
+    if (!welcomeDndButton || !welcomeDndStatus) return;
+    const bridge = window.TouchBridgeAndroid;
+    if (!bridge?.hasNotificationPolicyAccess) {
+      welcomeDndButton.hidden = true;
+      welcomeDndStatus.textContent = 'Do Not Disturb control is available in the Android app. You can also find it later in Settings → Buttons & feedback.';
+      return;
+    }
+    let granted = false;
+    try { granted = Boolean(bridge.hasNotificationPolicyAccess()); } catch (_) { granted = false; }
+    welcomeDndButton.hidden = granted;
+    welcomeDndButton.disabled = granted;
+    welcomeDndStatus.textContent = granted
+      ? 'Do Not Disturb access granted. Popup notifications are silenced while you play.'
+      : 'Tap the button, then switch TouchBridge on in Android settings. You can also do this later in Settings.';
+  }
+
+  function refreshPermissions() {
+    refreshDndAccessStatus();
+    refreshWelcomeDndStatus();
   }
 
   function setLatency(value) {
@@ -383,10 +500,39 @@
     document.body.classList.toggle('tb-landscape', mode === 'landscape');
   }
 
+  function syncThemeCards(mode) {
+    document.querySelectorAll('[data-theme-option]').forEach(card => {
+      const selected = card.dataset.themeOption === mode;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-checked', String(selected));
+    });
+  }
+
+  function syncSegmentedGroup(selectEl) {
+    if (!selectEl) return;
+    document.querySelectorAll(`.m3-segmented[data-select-sync="${selectEl.id}"]`).forEach(group => {
+      group.querySelectorAll('[data-segment-value]').forEach(button => {
+        const selected = button.dataset.segmentValue === selectEl.value;
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-checked', String(selected));
+      });
+    });
+  }
+
+  function updateRangeProgress(input) {
+    if (!input) return;
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 100);
+    const val = Number(input.value || 0);
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    input.style.setProperty('--range-progress', `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
+  }
+
   function applyThemePreference(mode) {
     const value = ['light', 'dark', 'amoled'].includes(mode) ? mode : 'system';
     safeStorageSet('touchbridge.theme', value);
     if (themeSelect) themeSelect.value = value;
+    syncThemeCards(value);
     const resolved = window.TouchBridgeTheme
       ? window.TouchBridgeTheme.apply(value)
       : (value === 'light' ? 'light' : 'dark');
@@ -508,6 +654,7 @@
       if (!options.restoreScroll) screenScrollPositions.delete(screen);
     }
     currentScreen = screen;
+    if (welcomeScreen) welcomeScreen.hidden = screen !== 'welcome';
     homeScreen.hidden = screen !== 'home';
     devicesScreen.hidden = screen !== 'devices';
     controllerScreen.hidden = screen !== 'controller';
@@ -525,7 +672,7 @@
       requestAnimationFrame(() => window.scrollTo(0, targetScrollY));
     }
     if (bottomNav) {
-      bottomNav.hidden = screen === 'controller' || screen === 'editor';
+      bottomNav.hidden = screen === 'welcome' || screen === 'controller' || screen === 'editor';
       const settingsChildren = ['tools', 'layouts', 'appearance', 'controls', 'sticks', 'about'];
       const active = settingsChildren.includes(screen) ? 'settings' : screen;
       bottomNav.querySelectorAll('[data-nav-screen]').forEach(button => {
@@ -560,6 +707,7 @@
       updateProfileLabels();
       if (profileSelect) profileSelect.value = activeProfile;
     }
+    syncGyroForScreen();
     applyKeepScreenOn();
   }
 
@@ -620,19 +768,101 @@
     onServersFound,
     onUpdateStatus: handleUpdateStatus,
     hostDisconnect,
+    refreshPermissions,
     androidBack() {
+      if (currentScreen === 'welcome') {
+        if (welcomeStep > 0) { setWelcomeStep(welcomeStep - 1); return true; }
+        return false;
+      }
       if (currentScreen === 'editor') {
         if (editorAdvancedPanel && !editorAdvancedPanel.hidden) { editorAdvancedPanel.hidden = true; return true; }
         setScreen(editorReturnScreen);
         return true;
       }
       if (currentScreen === 'controller') { setScreen('home'); return true; }
-      if (['layouts', 'appearance', 'controls', 'sticks', 'about', 'tools'].includes(currentScreen)) { setScreen('settings', { restoreScroll: true }); return true; }
+      if (currentScreen === 'layouts') { setScreen(layoutsReturnScreen, { restoreScroll: true }); return true; }
+      if (['appearance', 'controls', 'sticks', 'about', 'tools'].includes(currentScreen)) { setScreen('settings', { restoreScroll: true }); return true; }
       if (currentScreen === 'devices' || currentScreen === 'settings') { setScreen('home'); return true; }
       if (currentScreen === 'home') return false;
       return false;
     }
   };
+
+  function setWelcomeStep(step) {
+    welcomeStep = Math.max(0, Math.min(WELCOME_TOTAL_STEPS - 1, step));
+    if (welcomeScreen) {
+      welcomeScreen.querySelectorAll('.welcome-slide').forEach(slide => {
+        const index = Number(slide.dataset.welcomeStep);
+        slide.hidden = index !== welcomeStep;
+      });
+    }
+    if (welcomeDots) {
+      welcomeDots.querySelectorAll('.welcome-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === welcomeStep);
+      });
+    }
+    if (welcomeBackButton) welcomeBackButton.hidden = welcomeStep === 0;
+    if (welcomeSkipButton) welcomeSkipButton.hidden = welcomeStep === WELCOME_TOTAL_STEPS - 1;
+    if (welcomeNextButton) {
+      welcomeNextButton.textContent = welcomeStep === WELCOME_TOTAL_STEPS - 1 ? 'Get started' : 'Next';
+    }
+    if (welcomeStep === WELCOME_TOTAL_STEPS - 1) refreshWelcomeDndStatus();
+  }
+
+  function finishWelcome() {
+    safeStorageSet(WELCOME_SEEN_KEY, '1');
+    setScreen('home');
+    if (window.TouchBridgeAndroid?.scanServers) scanDevices();
+  }
+
+  welcomeSkipButton?.addEventListener('click', finishWelcome);
+  welcomeDndButton?.addEventListener('click', () => {
+    try { window.TouchBridgeAndroid?.requestNotificationPolicyAccess?.(); } catch (_) { /* ignore */ }
+  });
+  welcomeBackButton?.addEventListener('click', () => setWelcomeStep(welcomeStep - 1));
+  welcomeNextButton?.addEventListener('click', () => {
+    if (welcomeStep < WELCOME_TOTAL_STEPS - 1) setWelcomeStep(welcomeStep + 1);
+    else finishWelcome();
+  });
+
+  if (welcomeScreen) {
+    let welcomeSwipe = null;
+    const stage = welcomeScreen.querySelector('.welcome-stage');
+    stage?.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      welcomeSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    stage?.addEventListener('pointerup', e => {
+      if (!welcomeSwipe || welcomeSwipe.id !== e.pointerId) return;
+      const dx = e.clientX - welcomeSwipe.x;
+      const dy = e.clientY - welcomeSwipe.y;
+      welcomeSwipe = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        if (dx < 0 && welcomeStep < WELCOME_TOTAL_STEPS - 1) setWelcomeStep(welcomeStep + 1);
+        else if (dx > 0 && welcomeStep > 0) setWelcomeStep(welcomeStep - 1);
+      }
+    });
+    stage?.addEventListener('pointercancel', () => { welcomeSwipe = null; });
+  }
+
+  document.querySelectorAll('[data-theme-option]').forEach(button => {
+    button.addEventListener('click', () => applyThemePreference(button.dataset.themeOption));
+  });
+
+  document.querySelectorAll('.m3-segmented[data-select-sync]').forEach(group => {
+    const select = $(group.dataset.selectSync);
+    if (!select) return;
+    group.addEventListener('click', event => {
+      const button = event.target.closest('[data-segment-value]');
+      if (!button) return;
+      const next = button.dataset.segmentValue;
+      if (select.value !== next) {
+        select.value = next;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      syncSegmentedGroup(select);
+    });
+  });
 
   homeConnectionButton?.addEventListener('click', () => {
     if (authenticated) {
@@ -655,15 +885,18 @@
   $('aboutBackButton').addEventListener('click', () => setScreen('settings', { restoreScroll: true }));
   $('scanButton').addEventListener('click', scanDevices);
   $('settingsToolsButton').addEventListener('click', () => setScreen('tools'));
-  $('settingsLayoutsButton').addEventListener('click', () => {
+  function openLayoutsManager(fromScreen) {
+    layoutsReturnScreen = fromScreen || 'settings';
     renamingLayoutId = null;
     deletingLayoutId = null;
     newLayoutForm.hidden = true;
     newLayoutButton.disabled = false;
     setScreen('layouts');
     setLayoutStatus(LAYOUT_STATUS_DEFAULT);
-  });
-  $('layoutsBackButton').addEventListener('click', () => setScreen('settings', { restoreScroll: true }));
+  }
+  homeManageLayoutsButton?.addEventListener('click', () => openLayoutsManager('home'));
+  $('settingsLayoutsButton').addEventListener('click', () => openLayoutsManager('settings'));
+  $('layoutsBackButton').addEventListener('click', () => setScreen(layoutsReturnScreen, { restoreScroll: true }));
   newLayoutButton.addEventListener('click', () => {
     newLayoutForm.hidden = false;
     newLayoutButton.disabled = true;
@@ -1078,7 +1311,11 @@
   disconnectButton.addEventListener('click', disconnect);
   pinInput.addEventListener('input', () => { pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6); });
   pinInput.addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
-  sensitivity.addEventListener('input', () => { sensitivityValue.value = `${Number(sensitivity.value).toFixed(1)}×`; safeStorageSet('touchbridge.mouse.sensitivity', sensitivity.value); });
+  sensitivity.addEventListener('input', () => {
+    sensitivityValue.value = `${Number(sensitivity.value).toFixed(1)}×`;
+    updateRangeProgress(sensitivity);
+    safeStorageSet('touchbridge.mouse.sensitivity', sensitivity.value);
+  });
 
   document.querySelectorAll('.tools-screen [data-view]').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -1262,7 +1499,7 @@
     safeStorageSet(PROFILES_KEY, JSON.stringify(profiles.map(({ id, name }) => ({ id, name }))));
   }
   function presetIds() {
-    return Object.keys(core?.PROFILE_META || PRESET_CARDS);
+    return [...HOME_PRESET_IDS];
   }
   function allProfiles() {
     const presets = presetIds().map(id => ({
@@ -1500,6 +1737,13 @@
       try {
         const parsed = repairLayoutLabels(JSON.parse(stored));
         if (core && core.validateLayout(parsed)) {
+          // Upgrade untouched legacy 16-control Forza preset (no wheel) to the
+          // redesigned racing cockpit layout with wheel and analog pedals.
+          if (profileId === 'forza' && parsed.length === 16 && !parsed.some(c => c.kind === 'wheel')) {
+            const upgraded = core.createProfile('forza');
+            safeStorageSet(`touchbridge.layout.${profileId}`, JSON.stringify(upgraded));
+            return upgraded;
+          }
           safeStorageSet(`touchbridge.layout.${profileId}`, JSON.stringify(parsed));
           return parsed;
         }
@@ -1590,6 +1834,8 @@
       controlSizeValue.value = '46 px';
       controlOpacity.value = '100';
       controlOpacityValue.value = '100%';
+      updateRangeProgress(controlSize);
+      updateRangeProgress(controlOpacity);
       return;
     }
     controlLabel.value = control.label;
@@ -1598,6 +1844,8 @@
     const opacity = Math.round((Number.isFinite(control.opacity) ? control.opacity : 1) * 100);
     controlOpacity.value = String(opacity);
     controlOpacityValue.value = `${opacity}%`;
+    updateRangeProgress(controlSize);
+    updateRangeProgress(controlOpacity);
     if (control.kind === 'button') controlAction.value = control.button;
   }
   function selectControl(id) {
@@ -1608,7 +1856,7 @@
   function setControlPosition(control, node) {
     node.style.left = `${control.x}%`;
     node.style.top = `${control.y}%`;
-    node.style.width = `${control.size}px`;
+    node.style.width = `${control.pedal ? Math.max(54, Math.round(control.size * 0.56)) : control.size}px`;
     node.style.height = `${control.size}px`;
     node.style.opacity = String(Number.isFinite(control.opacity) ? control.opacity : 1);
   }
@@ -1635,17 +1883,11 @@
       if (control.kind === 'wheel') {
         const face = document.createElement('div');
         face.className = 'wheel-face';
-        const rim = document.createElement('div');
-        rim.className = 'wheel-rim';
-        const hub = document.createElement('div');
-        hub.className = 'wheel-hub';
-        const mark = document.createElement('div');
-        mark.className = 'wheel-mark';
+        face.innerHTML = WHEEL_SVG;
+        const rim = face.querySelector('.wheel-rim');
         const tag = document.createElement('div');
         tag.className = 'stick-tag wheel-tag';
-        tag.textContent = control.label || 'WHEEL';
-        rim.append(hub, mark);
-        face.appendChild(rim);
+        tag.textContent = control.label || 'STEER';
         face.appendChild(tag);
         wrapper.appendChild(face);
         wrapper._wheelParts = { face, rim, tag };
@@ -1670,14 +1912,31 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'gp-button';
-        button.textContent = control.label;
         button.dataset.action = control.button;
         button.title = control.hint || `${control.label} · ${control.button}`;
         if (control.button.startsWith('DPAD_')) button.classList.add('dpad-button');
         if (control.button === 'LT' || control.button === 'RT' || control.button === 'LB' || control.button === 'RB') button.classList.add('trigger-button');
         if (control.pedal) {
           wrapper.classList.add('pedal-control');
-          button.classList.add('pedal-button');
+          button.classList.add('pedal-button', control.button === 'RT' ? 'pedal-gas' : 'pedal-brake');
+          const fill = document.createElement('span');
+          fill.className = 'pedal-fill';
+          const bar = document.createElement('span');
+          bar.className = 'pedal-top-bar';
+          const ribs = document.createElement('span');
+          ribs.className = 'pedal-ribs';
+          ribs.innerHTML = '<i></i><i></i><i></i><i></i>';
+          const copy = document.createElement('span');
+          copy.className = 'pedal-copy';
+          const labelEl = document.createElement('strong');
+          labelEl.textContent = control.label || (control.button === 'RT' ? 'GAS' : 'BRAKE');
+          const axisEl = document.createElement('small');
+          axisEl.textContent = control.button;
+          copy.append(labelEl, axisEl);
+          button.append(fill, bar, ribs, copy);
+        } else {
+          button.textContent = control.label;
+          if ((control.label || '').length >= 4) button.classList.add('compact-label');
         }
         if (control.button === 'START' || control.button === 'BACK' || control.button === 'GUIDE') button.classList.add('small-action');
         wrapper.appendChild(button);
@@ -1693,6 +1952,8 @@
     }
     updateEditorFields();
     refreshGyroStatus();
+    updateTiltToggle();
+    updateGyroCue();
   }
   function setGamepadAvailability(available, message) {
     gamepadAvailable = Boolean(available);
@@ -1893,7 +2154,7 @@
     const wheel = gamepadControls.querySelector('.wheel-control');
     if (!wheel) return;
     const rim = wheel.querySelector('.wheel-rim');
-    if (rim) rim.style.transform = `translate(-50%,-50%) rotate(${rotation * 180 / Math.PI}deg)`;
+    if (rim) rim.style.transform = `rotate(${rotation * 180 / Math.PI}deg)`;
   }
 
   function setWheelAxis(axis) {
@@ -2066,9 +2327,11 @@
     control.label = controlLabel.value.slice(0, 12);
     const wrapper = gamepadControls.querySelector(`[data-control-id="${CSS.escape(control.id)}"]`);
     if (wrapper) {
+      const pedalLabel = wrapper.querySelector('.pedal-copy strong');
       const button = wrapper.querySelector('.gp-button');
       const tag = wrapper.querySelector('.stick-tag');
-      if (button) button.textContent = control.label;
+      if (pedalLabel) pedalLabel.textContent = control.label;
+      else if (button) button.textContent = control.label;
       if (tag) tag.textContent = control.label;
     }
     saveLayout();
@@ -2087,9 +2350,11 @@
     if (!control) return;
     control.size = Number(controlSize.value);
     controlSizeValue.value = `${control.size} px`;
+    updateRangeProgress(controlSize);
     const opacity = Math.round((Number.isFinite(control.opacity) ? control.opacity : 1) * 100);
     controlOpacity.value = String(opacity);
     controlOpacityValue.value = `${opacity}%`;
+    updateRangeProgress(controlOpacity);
     const wrapper = gamepadControls.querySelector(`[data-control-id="${CSS.escape(control.id)}"]`);
     if (wrapper) setControlPosition(control, wrapper);
     saveLayout();
@@ -2099,6 +2364,7 @@
     if (!control) return;
     control.opacity = Number(controlOpacity.value) / 100;
     controlOpacityValue.value = `${controlOpacity.value}%`;
+    updateRangeProgress(controlOpacity);
     const wrapper = gamepadControls.querySelector(`[data-control-id="${CSS.escape(control.id)}"]`);
     if (wrapper) wrapper.style.opacity = String(control.opacity);
     saveLayout();
@@ -2234,10 +2500,17 @@
   controlSize.addEventListener('change', updateEditorFields);
   stickDeadzone.addEventListener('input', () => {
     stickDeadzoneValue.value = `${stickDeadzone.value}%`;
+    updateRangeProgress(stickDeadzone);
     safeStorageSet('touchbridge.stick.deadzone', stickDeadzone.value);
   });
-  centerModeSelect.addEventListener('change', () => safeStorageSet('touchbridge.stick.centerMode', centerModeSelect.value));
-  stickCurve.addEventListener('change', () => safeStorageSet('touchbridge.stick.curve', stickCurve.value));
+  centerModeSelect.addEventListener('change', () => {
+    syncSegmentedGroup(centerModeSelect);
+    safeStorageSet('touchbridge.stick.centerMode', centerModeSelect.value);
+  });
+  stickCurve.addEventListener('change', () => {
+    syncSegmentedGroup(stickCurve);
+    safeStorageSet('touchbridge.stick.curve', stickCurve.value);
+  });
   const savedGrid = safeStorageGet('touchbridge.editor.grid');
   if (savedGrid === 'true' || savedGrid === 'false') editorGridEnabled = savedGrid === 'true';
   const savedSnap = safeStorageGet('touchbridge.editor.snap');
@@ -2245,13 +2518,32 @@
   updateEditorToggles();
   const savedCenterMode = safeStorageGet('touchbridge.stick.centerMode');
   if (savedCenterMode === 'adaptive' || savedCenterMode === 'fixed') centerModeSelect.value = savedCenterMode;
-  const savedDeadzone = Number(safeStorageGet('touchbridge.stick.deadzone'));
+  syncSegmentedGroup(centerModeSelect);
+  const rawDeadzone = safeStorageGet('touchbridge.stick.deadzone');
+  const savedDeadzone = rawDeadzone === null ? Number.NaN : Number(rawDeadzone);
   if (Number.isFinite(savedDeadzone) && savedDeadzone >= 0 && savedDeadzone <= 25) stickDeadzone.value = String(savedDeadzone);
   stickDeadzoneValue.value = `${stickDeadzone.value}%`;
+  updateRangeProgress(stickDeadzone);
   const savedCurve = safeStorageGet('touchbridge.stick.curve');
   if (['linear', 'precision', 'responsive'].includes(savedCurve)) stickCurve.value = savedCurve;
+  syncSegmentedGroup(stickCurve);
+  const savedSensitivity = Number(safeStorageGet('touchbridge.mouse.sensitivity'));
+  if (Number.isFinite(savedSensitivity) && savedSensitivity >= 0.5 && savedSensitivity <= 4) sensitivity.value = String(savedSensitivity);
+  sensitivityValue.value = `${Number(sensitivity.value).toFixed(1)}×`;
+  updateRangeProgress(sensitivity);
   hapticsEnabled.checked = safeStorageGet('touchbridge.haptics') !== 'false';
   keepScreenOn.checked = safeStorageGet('touchbridge.keepScreenOn') !== 'false';
+  if (blockPopupsEnabled) {
+    blockPopupsEnabled.checked = safeStorageGet('touchbridge.blockPopups') !== 'false';
+    blockPopupsEnabled.addEventListener('change', () => {
+      safeStorageSet('touchbridge.blockPopups', String(blockPopupsEnabled.checked));
+      applyNotificationSuppression();
+    });
+  }
+  dndAccessButton?.addEventListener('click', () => {
+    try { window.TouchBridgeAndroid?.requestNotificationPolicyAccess?.(); } catch (_) { /* ignore */ }
+  });
+  applyNotificationSuppression();
   const savedTheme = safeStorageGet('touchbridge.theme');
   if (themeSelect) {
     themeSelect.value = ['light', 'dark', 'amoled'].includes(savedTheme) ? savedTheme : 'system';
@@ -2262,7 +2554,7 @@
   }
   const appVersion = window.TouchBridgeAndroid?.getAppVersion?.()
     || document.querySelector('meta[name="touchbridge-version"]')?.content
-    || '0.10.0';
+    || '0.11.0';
   if (appVersionValue) appVersionValue.textContent = `Version ${appVersion}`;
   if (checkUpdatesButton) {
     if (!window.TouchBridgeAndroid?.checkForUpdates) {
@@ -2321,9 +2613,11 @@
   // racing layouts that need progressive pressure.
   const savedTriggerMode = safeStorageGet('touchbridge.triggerMode');
   triggerModeSelect.value = savedTriggerMode === 'analog' ? 'analog' : 'digital';
+  syncSegmentedGroup(triggerModeSelect);
   const savedGyro = safeStorageGet('touchbridge.gyro.enabled');
   const savedGyroInvert = safeStorageGet('touchbridge.gyro.invert');
   if (gyroInvert) gyroInvert.checked = savedGyroInvert === 'true';
+  loadGyroNeutral();
   refreshGyroStatus();
   if (savedGyro === 'true') setGyroEnabled(true);
   hapticsEnabled.addEventListener('change', () => safeStorageSet('touchbridge.haptics', String(hapticsEnabled.checked)));
@@ -2332,6 +2626,7 @@
     applyKeepScreenOn();
   });
   triggerModeSelect.addEventListener('change', () => {
+    syncSegmentedGroup(triggerModeSelect);
     safeStorageSet('touchbridge.triggerMode', triggerModeSelect.value);
     rebuildGamepadButtons();
     updateGamepadPressedClasses();
@@ -2360,6 +2655,55 @@
     return gamma;
   }
 
+  function gyroOrientation() {
+    const angle = ((currentScreenAngle() % 360) + 360) % 360;
+    return ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
+  }
+
+  function gyroNeutralKey() {
+    return `${GYRO_NEUTRAL_KEY}.${gyroOrientation()}`;
+  }
+
+  function loadGyroNeutral() {
+    const raw = safeStorageGet(gyroNeutralKey());
+    const value = raw === null ? Number.NaN : Number(raw);
+    gyroNeutral = Number.isFinite(value) ? value : null;
+  }
+
+  function setGyroNeutral(value) {
+    gyroNeutral = Number.isFinite(value) ? value : null;
+    const key = gyroNeutralKey();
+    if (gyroNeutral === null) {
+      try { localStorage.removeItem(key); } catch (_) { /* ignore */ }
+    } else {
+      safeStorageSet(key, String(gyroNeutral));
+    }
+  }
+
+  function clearGyroNeutral() {
+    for (const angle of [0, 90, 180, 270]) {
+      try { localStorage.removeItem(`${GYRO_NEUTRAL_KEY}.${angle}`); } catch (_) { /* ignore */ }
+    }
+    gyroNeutral = null;
+  }
+
+  function resetGyroCalibration() {
+    if (gyroCalibrationTimer) window.clearTimeout(gyroCalibrationTimer);
+    gyroCalibrationTimer = 0;
+    gyroCalibrationRef = null;
+    gyroCalibrationSamples = [];
+    if (gyroCueTimer) window.clearTimeout(gyroCueTimer);
+    gyroCueTimer = 0;
+  }
+
+  function hasWheelLayout() {
+    return Array.isArray(layout) && layout.some(control => control.kind === 'wheel');
+  }
+
+  function gyroActive() {
+    return Boolean(gyroSteeringEnabled?.checked) && gyroSupported();
+  }
+
   function setGyroStatus(message) {
     if (gyroStatus) gyroStatus.textContent = message;
   }
@@ -2376,7 +2720,7 @@
       setGyroStatus('Gyro steering is off. Add a steering wheel control to use it.');
       return;
     }
-    if (!layout.some(control => control.kind === 'wheel')) {
+    if (!hasWheelLayout()) {
       setGyroStatus('Enabled. Add a steering wheel to this layout to steer by tilting.');
       return;
     }
@@ -2386,19 +2730,143 @@
     }
     setGyroStatus(gyroNeutral === null
       ? 'Hold the phone in its level driving position to calibrate.'
-      : 'Gyro steering is active. Calibrate again if the neutral point drifts.');
+      : 'Gyro steering is active. Use the level cue to check or change the neutral point.');
+  }
+
+  function formatTilt(tilt) {
+    if (!Number.isFinite(tilt)) return 'level';
+    const degrees = Math.round(Math.abs(tilt));
+    if (degrees < 1) return 'level';
+    return `${degrees}° ${tilt < 0 ? 'left' : 'right'}`;
+  }
+
+  function setGyroBubble(element, offset) {
+    if (!element) return;
+    const clipped = core ? core.clamp(offset, -1, 1) : Math.max(-1, Math.min(1, offset));
+    element.style.left = `${50 + clipped * 44}%`;
+  }
+
+  function updateTiltToggle() {
+    if (!tiltToggleButton) return;
+    const visible = currentScreen === 'controller' && hasWheelLayout() && gyroSupported();
+    tiltToggleButton.hidden = !visible;
+    const enabled = Boolean(gyroSteeringEnabled?.checked);
+    tiltToggleButton.classList.toggle('active', enabled);
+    tiltToggleButton.setAttribute('aria-pressed', String(enabled));
+    if (tiltToggleLabel) tiltToggleLabel.textContent = enabled ? 'Tilt on' : 'Tilt off';
+    tiltToggleButton.title = enabled
+      ? 'Tilt steering is on. Tap to turn it off.'
+      : 'Tilt steering is off. Tap to turn it on.';
+  }
+
+  function updateGyroCue() {
+    const active = gyroActive();
+    const raw = gyroLatestTilt;
+    const rawOffset = raw === null ? 0 : (core ? core.clamp(raw / GYRO_MAX_TILT, -1, 1) : 0);
+
+    // Settings cue: a live sensor check. The steering level is captured in the
+    // landscape controller, where the tilt axis matches the steering axis.
+    if (gyroCalibrateCue) {
+      const show = currentScreen === 'controls' && active;
+      gyroCalibrateCue.hidden = !show;
+      if (show) {
+        if (raw === null) {
+          setGyroBubble(gyroCueBubble, 0);
+          if (gyroCueText) gyroCueText.textContent = 'Waiting for the motion sensor…';
+        } else if (gyroNeutral !== null) {
+          let delta = raw - gyroNeutral;
+          if (gyroInvert?.checked) delta = -delta;
+          const offset = core ? core.clamp(delta / GYRO_MAX_TILT, -1, 1) : 0;
+          setGyroBubble(gyroCueBubble, offset);
+          const percent = Math.round(Math.abs(offset) * 100);
+          const direction = Math.abs(offset) < 0.03 ? 'centred' : `${offset < 0 ? 'left' : 'right'} ${percent}%`;
+          if (gyroCueText) gyroCueText.textContent = `Current tilt: ${formatTilt(raw)}. Steering is ${direction}. The level saves automatically in the controller screen.`;
+        } else {
+          setGyroBubble(gyroCueBubble, rawOffset);
+          if (gyroCueText) gyroCueText.textContent = `Current tilt: ${formatTilt(raw)}. Tilt left and right to check the bubble. The level saves automatically in the controller screen.`;
+        }
+      }
+    }
+
+    // In-game cue: guides the user while the level position is captured.
+    if (gyroCueOverlay) {
+      const needCalibration = active && currentScreen === 'controller' && hasWheelLayout() && (gyroCalibrating || gyroNeutral === null);
+      if (!gyroCueTimer) gyroCueOverlay.hidden = !needCalibration;
+      if (needCalibration && !gyroCueTimer) {
+        if (raw === null) {
+          setGyroBubble(gyroOverlayBubble, 0);
+          if (gyroOverlayText) gyroOverlayText.textContent = 'Waiting for the motion sensor…';
+        } else if (gyroCalibrationRef !== null) {
+          const offset = core ? core.clamp((raw - gyroCalibrationRef) / 8, -1, 1) : 0;
+          setGyroBubble(gyroOverlayBubble, offset);
+          if (gyroOverlayText) gyroOverlayText.textContent = 'Hold the phone steady in your driving position…';
+        } else {
+          setGyroBubble(gyroOverlayBubble, 0);
+          if (gyroOverlayText) gyroOverlayText.textContent = 'Hold the phone in your driving position. It locks automatically.';
+        }
+      }
+    }
+  }
+
+  function showGyroCapturedNotice() {
+    if (!gyroCueOverlay) return;
+    gyroCueOverlay.hidden = false;
+    setGyroBubble(gyroOverlayBubble, 0);
+    if (gyroOverlayText) gyroOverlayText.textContent = 'Level saved. Tilt left and right to steer.';
+    if (gyroCueTimer) window.clearTimeout(gyroCueTimer);
+    gyroCueTimer = window.setTimeout(() => {
+      gyroCueTimer = 0;
+      updateGyroCue();
+    }, 1500);
+  }
+
+  function completeGyroCalibration() {
+    gyroCalibrationTimer = 0;
+    if (!gyroActive() || currentScreen !== 'controller' || !hasWheelLayout()) {
+      resetGyroCalibration();
+      updateGyroCue();
+      return;
+    }
+    const samples = gyroCalibrationSamples.filter(Number.isFinite).sort((a, b) => a - b);
+    const value = samples.length ? samples[Math.floor(samples.length / 2)] : gyroLatestTilt;
+    gyroCalibrationRef = null;
+    gyroCalibrationSamples = [];
+    gyroCalibrating = false;
+    if (!Number.isFinite(value)) {
+      updateGyroCue();
+      return;
+    }
+    setGyroNeutral(value);
+    gyroFiltered = 0;
+    refreshGyroStatus();
+    updateGyroCue();
+    showGyroCapturedNotice();
   }
 
   function onDeviceOrientation(event) {
-    if (!gyroSteeringEnabled?.checked || currentScreen !== 'controller') return;
-    if (!layout.some(control => control.kind === 'wheel')) return;
-    if (wheelGesture || stickGestures.has('left')) return;
+    if (!gyroActive()) return;
     const tilt = tiltDegrees(event);
     if (tilt === null) return;
+    gyroLatestTilt = tilt;
+    if (currentScreen === 'controls') {
+      updateGyroCue();
+      return;
+    }
+    if (currentScreen !== 'controller' || !hasWheelLayout()) {
+      updateGyroCue();
+      return;
+    }
+    if (wheelGesture || stickGestures.has('left')) return;
     if (gyroNeutral === null) {
-      gyroNeutral = tilt;
-      gyroFiltered = 0;
-      refreshGyroStatus();
+      // Wait for the phone to settle before locking the level position.
+      if (gyroCalibrationRef === null || Math.abs(tilt - gyroCalibrationRef) > 14) {
+        gyroCalibrationRef = tilt;
+        gyroCalibrationSamples = [];
+        if (gyroCalibrationTimer) window.clearTimeout(gyroCalibrationTimer);
+        gyroCalibrationTimer = window.setTimeout(completeGyroCalibration, 900);
+      }
+      gyroCalibrationSamples.push(tilt);
+      updateGyroCue();
       return;
     }
     let delta = tilt - gyroNeutral;
@@ -2409,6 +2877,7 @@
     gamepadState.left_x = axis;
     updateWheelVisual(axis * WHEEL_MAX_ROTATION);
     queueGamepadState();
+    updateGyroCue();
   }
 
   function attachGyro() {
@@ -2416,48 +2885,113 @@
     window.addEventListener('deviceorientation', onDeviceOrientation);
     gyroListening = true;
     refreshGyroStatus();
+    updateGyroCue();
   }
 
   function stopGyro() {
-    if (!gyroListening) return;
-    window.removeEventListener('deviceorientation', onDeviceOrientation);
-    gyroListening = false;
-    gyroNeutral = null;
+    if (gyroListening) {
+      window.removeEventListener('deviceorientation', onDeviceOrientation);
+      gyroListening = false;
+    }
     gyroFiltered = 0;
+    gyroLatestTilt = null;
+    resetGyroCalibration();
     if (gamepadState.left_x !== 0 && !stickGestures.has('left')) {
       gamepadState.left_x = 0;
       updateWheelVisual(0);
       queueGamepadState();
     }
+    updateGyroCue();
+  }
+
+  function syncGyroForScreen() {
+    loadGyroNeutral();
+    const shouldListen = gyroActive() && (currentScreen === 'controller' || currentScreen === 'controls');
+    if (shouldListen) attachGyro();
+    else if (gyroListening) stopGyro();
+    updateTiltToggle();
+    updateGyroCue();
+    refreshGyroStatus();
   }
 
   function setGyroEnabled(enabled) {
     if (gyroSteeringEnabled) gyroSteeringEnabled.checked = Boolean(enabled);
     safeStorageSet('touchbridge.gyro.enabled', String(Boolean(enabled)));
-    if (!enabled) { stopGyro(); refreshGyroStatus(); return; }
-    if (!gyroSupported()) { safeStorageSet('touchbridge.gyro.enabled', 'false'); refreshGyroStatus(); return; }
+    if (!enabled) {
+      gyroCalibrating = false;
+      resetGyroCalibration();
+      stopGyro();
+      refreshGyroStatus();
+      updateTiltToggle();
+      updateGyroCue();
+      return;
+    }
+    if (!gyroSupported()) {
+      safeStorageSet('touchbridge.gyro.enabled', 'false');
+      refreshGyroStatus();
+      updateTiltToggle();
+      updateGyroCue();
+      return;
+    }
     const requestPermission = window.DeviceOrientationEvent?.requestPermission;
     if (typeof requestPermission === 'function') {
       Promise.resolve(requestPermission.call(window.DeviceOrientationEvent)).then(result => {
-        if (result === 'granted') attachGyro();
-        else { gyroSteeringEnabled.checked = false; safeStorageSet('touchbridge.gyro.enabled', 'false'); setGyroStatus('Motion access was denied. Allow motion access to use gyro steering.'); }
+        if (result === 'granted') {
+          attachGyro();
+          updateTiltToggle();
+          updateGyroCue();
+        } else {
+          gyroSteeringEnabled.checked = false;
+          safeStorageSet('touchbridge.gyro.enabled', 'false');
+          setGyroStatus('Motion access was denied. Allow motion access to use gyro steering.');
+          updateTiltToggle();
+          updateGyroCue();
+        }
       }).catch(() => {
         gyroSteeringEnabled.checked = false;
         safeStorageSet('touchbridge.gyro.enabled', 'false');
         setGyroStatus('Motion access is unavailable on this device.');
+        updateTiltToggle();
+        updateGyroCue();
       });
       return;
     }
-    attachGyro();
+    if (currentScreen === 'controller' || currentScreen === 'controls') attachGyro();
+    refreshGyroStatus();
+    updateTiltToggle();
+    updateGyroCue();
   }
 
-  gyroSteeringEnabled?.addEventListener('change', () => setGyroEnabled(gyroSteeringEnabled.checked));
-  gyroInvert?.addEventListener('change', () => safeStorageSet('touchbridge.gyro.invert', String(gyroInvert.checked)));
+  gyroSteeringEnabled?.addEventListener('change', () => {
+    if (gyroSteeringEnabled.checked) {
+      clearGyroNeutral();
+      gyroCalibrating = true;
+      resetGyroCalibration();
+    }
+    setGyroEnabled(gyroSteeringEnabled.checked);
+  });
+  gyroInvert?.addEventListener('change', () => {
+    safeStorageSet('touchbridge.gyro.invert', String(gyroInvert.checked));
+    updateGyroCue();
+  });
   gyroCalibrateButton?.addEventListener('click', () => {
-    gyroNeutral = null;
+    clearGyroNeutral();
+    gyroCalibrating = true;
+    resetGyroCalibration();
     gyroFiltered = 0;
-    setGyroStatus('Hold the phone in its level driving position to calibrate.');
-    if (gyroSteeringEnabled?.checked && !gyroListening) attachGyro();
+    setGyroStatus('Level cleared. Hold the phone in your driving position in the controller screen; the level locks automatically.');
+    if (gyroActive() && !gyroListening) attachGyro();
+    updateGyroCue();
+  });
+  tiltToggleButton?.addEventListener('click', () => {
+    if (!gyroSupported()) return;
+    const next = !gyroSteeringEnabled?.checked;
+    if (next) {
+      clearGyroNeutral();
+      gyroCalibrating = true;
+      resetGyroCalibration();
+    }
+    setGyroEnabled(next);
   });
 
   // The keyboard remains usable even when this PC has no virtual gamepad
@@ -2468,10 +3002,15 @@
     send({ type: 'release_all' });
     releaseLocalState();
   });
+  window.addEventListener('focus', () => {
+    refreshPermissions();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       send({ type: 'release_all' });
       releaseLocalState();
+    } else {
+      refreshPermissions();
     }
     applyKeepScreenOn();
   });
@@ -2482,6 +3021,13 @@
     selectedServer = { name: 'This computer', url: location.origin, serverId: '', token: '' };
   }
   setStatus(false);
-  setScreen('home');
-  if (window.TouchBridgeAndroid?.scanServers) scanDevices();
+  refreshWelcomeDndStatus();
+  const welcomeSeen = safeStorageGet(WELCOME_SEEN_KEY) === '1';
+  if (!welcomeSeen && welcomeScreen) {
+    setWelcomeStep(0);
+    setScreen('welcome');
+  } else {
+    setScreen('home');
+    if (window.TouchBridgeAndroid?.scanServers) scanDevices();
+  }
 })();

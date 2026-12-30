@@ -76,10 +76,10 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android SDK 35 and Build Tools 36
         run: sdkmanager "platforms;android-35" "build-tools;36.0.0"
-      - name: Set up Gradle 9.6.0
+      - name: Set up Gradle 9.9.3
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.6.0'
+          gradle-version: '9.9.3'
           cache-provider: basic
       - name: Build debug APK
         run: gradle -p android-client assembleDebug --no-daemon

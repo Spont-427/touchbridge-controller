@@ -4,11 +4,11 @@ TouchBridge turns Android phones into customizable wireless controllers for a Wi
 
 [GitHub repository](https://github.com/Spont-427/touchbridge-controller) · [Releases](https://github.com/Spont-427/touchbridge-controller/releases) · [Report a bug](https://github.com/Spont-427/touchbridge-controller/issues)
 
-**Version:** `0.10.0` · **Release status:** preparing the next stable release
+**Version:** `0.11.0` · **Release status:** preparing the next stable release
 
 ## Screenshot
 
-The landscape controller and layout editor retain their established visual design. The portrait library, Computers screen and Settings received the v0.9.0 redesign; this release further refines the connection flow and adds a desktop terminal dashboard.
+The landscape controller and layout editor retain their established visual design. The portrait library, Computers screen and Settings received the v0.9.0 redesign; v0.11.0 adds first-run setup, racing controls and more reliable virtual-gamepad disconnects.
 
 <p align="center">
   <img src="docs/screenshots/controller-landscape.jpg" alt="TouchBridge landscape controller" width="100%">
@@ -21,15 +21,15 @@ You need the Android app on each phone and the desktop server on your PC. Downlo
 ### Android app
 
 <p>
-  <a href="https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-0.10.0.apk">
+  <a href="https://github.com/Spont-427/touchbridge-controller/releases/download/v0.11.0/TouchBridge-0.11.0.apk">
     <img src="docs/assets/touchbridge-app-icon.png" alt="TouchBridge app icon" width="36" height="36" align="middle">
-    <strong>Download TouchBridge 0.10.0 for Android</strong>
+    <strong>Download TouchBridge 0.11.0 for Android</strong>
   </a>
 </p>
 
 The stable APK is signed with the project's private release key and is the recommended download for normal use.
 
-[Download the separate debug APK (for testing)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-0.10.0-debug.apk)
+[Download the separate debug APK (for testing)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.11.0/TouchBridge-0.11.0-debug.apk)
 
 The debug APK is debug-signed and may expose WebView debugging. Use it for testing and troubleshooting, not as the normal stable installation. The `Release downloads` workflow builds and attaches it automatically. Only install APKs from the official TouchBridge Releases page. Android may still show its normal prompt for installing apps from outside the Play Store.
 
@@ -45,19 +45,20 @@ Choose the package for your PC:
 
 | PC | Download | Start it |
 |---|---|---|
-| Windows x64 (Intel/AMD) | [TouchBridge for Windows (.zip)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-Windows-x64.zip) | Extract the ZIP and double-click `Start-TouchBridge.bat`. Run `Setup-TouchBridge-Windows.bat` once for virtual gamepad support. |
-| Linux x86_64 | [TouchBridge for Linux x86_64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-Linux-x86_64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
-| Linux ARM64 | [TouchBridge for Linux ARM64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.10.0/TouchBridge-Linux-ARM64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
+| Windows x64 (Intel/AMD) | [TouchBridge for Windows (.zip)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.11.0/TouchBridge-Windows-x64.zip) | Extract the ZIP and double-click `Start-TouchBridge.bat`. Run `Setup-TouchBridge-Windows.bat` once for virtual gamepad support. |
+| Linux x86_64 | [TouchBridge for Linux x86_64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.11.0/TouchBridge-Linux-x86_64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
+| Linux ARM64 | [TouchBridge for Linux ARM64 (.tar.gz)](https://github.com/Spont-427/touchbridge-controller/releases/download/v0.11.0/TouchBridge-Linux-ARM64.tar.gz) | Extract the archive and run `./Install-TouchBridge-Linux.sh` in a terminal. |
 
-The `Release downloads` GitHub Actions workflow builds and attaches the Windows and Linux packages plus the Android debug APK when a GitHub Release is published. Build the stable signed APK on your release machine with `scripts/build-android-release.sh`, then upload `TouchBridge-0.10.0.apk` to the same release. Use the same private release keystore that signed v0.9.1.
+The `Release downloads` GitHub Actions workflow builds and attaches the Windows and Linux packages plus the Android debug APK when a GitHub Release is published. Build the stable signed APK on your release machine with `scripts/build-android-release.sh`, then upload `TouchBridge-0.11.0.apk` to the same release. Use the same private release keystore that signed v0.10.0.
 
-## What's new in 0.10.0
+## What's new in 0.11.0
 
-- **Digital triggers by default:** new users start with digital LT/RT buttons. Existing saved analog preferences are preserved; analog pressure can be selected explicitly in Settings.
-- **Simpler Computers screen:** a primary Find your computer card combines network scanning and connection status. Saved and nearby computers appear only when relevant; manual address and PIN entry are tucked into a collapsible Manual setup section that opens when pairing is needed.
-- **Connection shortcut:** the Layouts header shows Connect while offline and Disconnect while connected. Disconnect releases held input and closes the controller session.
-- **Background disconnect:** leaving the Android app's foreground releases held input and closes its WebSocket, freeing the PC's player slot immediately.
-- **Live desktop dashboard:** interactive terminals show server readiness, controller URL, current pairing PIN and renewal time, input/gamepad/discovery/security status, connected players and a rolling activity feed. Non-terminal output retains the plain startup report; `NO_COLOR` disables dashboard colours and `TERM=dumb` uses plain output.
+- **First-run welcome flow:** a four-step introduction helps new users choose a theme and find key controls; it can be skipped and is shown only once.
+- **Optional notification suppression:** grant Android Do Not Disturb access to silence popup notifications during landscape gameplay. TouchBridge restores the previous interruption setting when gameplay ends.
+- **Racing controls:** improved steering wheel visuals and steering response, analog pedal pressure based on touch position, plus a revamped Forza cockpit layout.
+- **Gyro steering:** orientation-specific neutral calibration, live level cues, an automatic calibration prompt and a small in-game Tilt on/off control.
+- **Cleaner gamepad disconnects:** virtual controllers are removed when a player disconnects, instead of remaining visible as ghost gamepads on the PC.
+- **Immersive landscape play:** the controller uses edge-to-edge full-screen space and handles display cutouts.
 
 ## Features
 
@@ -92,7 +93,7 @@ Most users should use the downloads above. These steps are for developers.
 
 ### Android
 
-Requirements: JDK 17, Android SDK Platform 35 and Android SDK Build Tools 36.0.0. The project uses Android Gradle Plugin 9.5.2 and the Gradle 9.6.0 wrapper.
+Requirements: JDK 17, Android SDK Platform 35 and Android SDK Build Tools 36.0.0. The project uses Android Gradle Plugin 9.5.3 and the Gradle 9.9.3 wrapper.
 
 Build a debug APK for testing:
 

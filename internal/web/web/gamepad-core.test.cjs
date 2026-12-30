@@ -29,11 +29,13 @@ test('stick-click buttons are valid layout controls', () => {
   assert.equal(core.validateLayout(layout), true);
 });
 
-test('built-in profile layouts are valid and contain two sticks', () => {
+test('built-in profile layouts are valid and provide steering plus camera stick', () => {
   for (const id of Object.keys(core.PROFILE_META)) {
     const layout = core.createProfile(id);
     assert.ok(core.validateLayout(layout), `invalid layout: ${id}`);
-    assert.equal(layout.filter(c => c.kind === 'stick').length, 2);
+    const hasLeft = layout.some(c => c.kind === 'stick' && c.side === 'left') || layout.some(c => c.kind === 'wheel');
+    const hasRight = layout.some(c => c.kind === 'stick' && c.side === 'right');
+    assert.ok(hasLeft && hasRight, `missing steering/camera control: ${id}`);
   }
 });
 
@@ -74,12 +76,18 @@ test('Xbox-style starter layout matches the supplied default geometry', () => {
   assert.equal(core.validateLayout(layout), true);
 });
 
-test('game-specific presets retain their original starter geometry', () => {
-  for (const profile of ['gta', 'rdr2', 'forza']) {
+test('legacy game presets retain geometry and Forza Horizon uses wheel plus pedals', () => {
+  for (const profile of ['gta', 'rdr2']) {
     const layout = core.createProfile(profile);
     assert.equal(core.validateLayout(layout), true, `${profile} layout should remain valid`);
     assert.equal(layout.length, 16, `${profile} should keep its existing 16 controls`);
   }
+  const forza = core.createProfile('forza');
+  assert.equal(core.validateLayout(forza), true, 'forza layout should be valid');
+  assert.equal(forza.filter(item => item.kind === 'wheel').length, 1);
+  assert.equal(forza.filter(item => item.pedal === true).length, 2);
+  assert.ok(forza.some(item => item.button === 'RT' && item.pedal));
+  assert.ok(forza.some(item => item.button === 'LT' && item.pedal));
   const gta = core.createProfile('gta');
   assert.deepEqual(
     [gta.find(item => item.id === 'left-stick').x, gta.find(item => item.id === 'left-stick').y, gta.find(item => item.id === 'left-stick').size],
@@ -140,11 +148,11 @@ test('new controls are placed away from the existing layout where practical', ()
 });
 
 
-test('pedal pressure rises toward the bottom of its travel', () => {
-  assert.equal(core.pedalPressure(100, 100, 100), 0);
+test('pedal pressure matches the touched level with full pressure at the top', () => {
+  assert.equal(core.pedalPressure(100, 100, 100), 1);
   assert.equal(core.pedalPressure(150, 100, 100), 0.5);
-  assert.equal(core.pedalPressure(200, 100, 100), 1);
-  assert.equal(core.pedalPressure(300, 100, 100), 1);
+  assert.equal(core.pedalPressure(200, 100, 100), 0);
+  assert.equal(core.pedalPressure(300, 100, 100), 0);
 });
 
 

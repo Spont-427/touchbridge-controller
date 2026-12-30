@@ -23,7 +23,7 @@ import (
 	"github.com/Spont-427/touchbridge-controller/internal/web"
 )
 
-const appVersion = "0.10.0"
+const appVersion = "0.11.0"
 
 func main() {
 	listen := flag.String("listen", "0.0.0.0:8765", "HTTP listen address")

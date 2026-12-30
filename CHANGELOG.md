@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 — 2026-12-30 — First-run setup, racing controls and controller lifecycle
+
+- Add a four-step first-run welcome flow with swipe navigation, theme selection and an optional Do Not Disturb permission shortcut.
+- Add Android Do Not Disturb integration: optionally silence popup notifications while the landscape controller is active, then restore the previous interruption filter when leaving gameplay.
+- Add a more immersive landscape play surface with edge-to-edge system bars and display-cutout support.
+- Expand the racing controller with a redesigned steering wheel, analog accelerator/brake response and a Forza cockpit layout; improve gyro steering calibration, orientation-specific neutral levels, live level cues and an in-game tilt toggle.
+- Improve theme-aware controls, segmented settings, range feedback and AMOLED surfaces across the controller UI.
+- Release a player's virtual gamepad when its controller session disconnects. Linux destroys the player's uinput device; Windows neutralises and unplugs its ViGEm Xbox 360 target so games do not retain a ghost controller.
+- Probe Linux virtual-gamepad support at startup without leaving a virtual controller connected before a player joins.
+- Bump Android/desktop version to `0.11.0` (`versionCode` 18) and the service-worker shell cache to v17.
+
 ## 0.10.0 — 2026-12-01 — Connection flow and desktop dashboard
 
 - Make digital LT/RT triggers the default for new users; keep existing saved analog preferences and require an explicit selection to opt into analog pressure.

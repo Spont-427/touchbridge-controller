@@ -301,6 +301,30 @@ func (g *vigemGamepad) ResetGamepad() error {
 	return g.setStateLocked(GamepadState{})
 }
 
+// DisconnectGamepad neutralises and unplugs the virtual Xbox 360 target so
+// games immediately drop the player instead of keeping a ghost controller.
+// The ViGEmBus handle remains open so the slot can re-plug on the next input.
+func (g *vigemGamepad) DisconnectGamepad() error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.closed || !g.plugged {
+		return nil
+	}
+	var first error
+	if err := g.ioctl(vigemIoctlXUSBSubmit, vigemSubmitReport(g.serial, GamepadState{})); err != nil &&
+		!errors.Is(err, syscall.Errno(errorDevNotExist)) {
+		first = err
+	}
+	if err := g.ioctl(vigemIoctlUnplugTarget, vigemUnplugRequest(g.serial)); err != nil &&
+		!errors.Is(err, syscall.Errno(errorDevNotExist)) && first == nil {
+		first = err
+	}
+	g.plugged = false
+	g.serial = 0
+	g.lastErr = nil
+	return first
+}
+
 func (g *vigemGamepad) Close() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()

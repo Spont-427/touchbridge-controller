@@ -185,4 +185,17 @@ func (s *controllerSession) ReleaseAll() error {
 	return first
 }
 
-func (s *controllerSession) Close() error { return s.ReleaseAll() }
+// Disconnect releases all held inputs and asks the backend to unplug or
+// destroy this session's virtual controller so games drop the player right away.
+func (s *controllerSession) Disconnect() error {
+	first := s.ReleaseAll()
+	if disconnector, ok := s.backend.(input.GamepadDisconnectBackend); ok {
+		if err := disconnector.DisconnectGamepadSlot(s.slot); err != nil && first == nil {
+			first = err
+		}
+	}
+	s.gamepadUsed = false
+	return first
+}
+
+func (s *controllerSession) Close() error { return s.Disconnect() }
